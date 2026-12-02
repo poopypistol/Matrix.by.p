@@ -674,6 +674,29 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .link-btn { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .drop-zone { border-radius: 6px; outline: 2px dashed transparent; outline-offset: 6px; transition: outline-color .12s, background .12s; }
 .drop-zone.is-over { outline-color: var(--accent); background: var(--hover); }
+.bug-filters { margin: 4px 0 14px; }
+.bugs-body { display: flex; flex-direction: column; gap: 10px; }
+.bug-card { border-radius: 14px; background: var(--panel, var(--hover)); border: 1px solid var(--line, rgba(127,127,127,.18)); padding: 0; overflow: hidden; }
+.bug-summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.bug-summary::-webkit-details-marker { display: none; }
+.bug-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.bug-message { font-weight: 600; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.bug-kind { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; background: var(--hover); color: var(--muted); }
+.bug-crash, .bug-server, .bug-back { background: rgba(214, 69, 65, .14); color: #c0392b; }
+.bug-save, .bug-upload, .bug-drive { background: rgba(230, 145, 56, .16); color: #b5651d; }
+.bug-meta { font-size: 12px; color: var(--muted); }
+.bug-card[open] .bug-summary { border-bottom: 1px solid var(--line, rgba(127,127,127,.18)); }
+.bug-card > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.bug-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 13px; margin-top: 12px; margin-bottom: 8px; }
+.bug-facts dt { color: var(--muted); }
+.bug-facts dd { margin: 0; overflow-wrap: anywhere; }
+.bug-steps { font-size: 12.5px; margin-top: 4px; padding-left: 20px; color: var(--muted); }
+.bug-steps li { margin-bottom: 2px; }
+.bug-stack { font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; background: var(--hover); border-radius: 8px; padding: 8px 10px; color: var(--muted); }
+.bug-post { margin-bottom: 6px; }
+.bug-actions { margin-top: 10px; margin-bottom: 14px; }
+.bug-count { margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.bug-count[hidden] { display: none; }
 .drive-play { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); cursor: pointer; }
 .drive-play svg { width: 28px; height: 28px; margin-left: 4px; }
 .drive-play:hover { background: rgba(0,0,0,.7); }
@@ -1219,6 +1242,17 @@ button.names-step:hover { color: var(--fg); }
     <div class="hold-list" id="hold-list" hidden></div>
   </section>
 
+  <section class="settings-page notify-page" id="bugs-view" aria-labelledby="bugs-title" hidden>
+    <h1 id="bugs-title">Bugs</h1>
+    <p class="side-note bump-intro">Everything that went wrong for someone using declan, caught automatically. Repeats are grouped into one bug. You get a Slack message the first time a bug shows up, and again if one you marked fixed comes back. Only you can see this.</p>
+    <div class="bug-filters theme-options" role="group" aria-label="Show bugs">
+      <button class="quiet" type="button" data-bug-filter="open" aria-pressed="true">Open</button>
+      <button class="quiet" type="button" data-bug-filter="fixed" aria-pressed="false">Fixed</button>
+      <button class="quiet" type="button" data-bug-filter="ignored" aria-pressed="false">Ignored</button>
+    </div>
+    <div id="bugs-body" class="bugs-body"></div>
+  </section>
+
   <section class="settings-page notify-page" id="stats-view" aria-labelledby="stats-title" hidden>
     <h1 id="stats-title">Analytics</h1>
     <p class="side-note bump-intro">The last 7 days, from what people do in declan: creating, sending, approving and commenting. Only you can see this.</p>
@@ -1370,6 +1404,7 @@ button.names-step:hover { color: var(--fg); }
       </div>
       <h3 class="group-title">Analytics</h3>
       <button class="quiet stats-open" id="open-stats" type="button">Open analytics</button>
+      <button class="quiet stats-open" id="open-bugs" type="button">Bugs<span class="bug-count" id="bug-count" hidden></span></button>
       <p class="empty">See who has finished setting up and what's still missing.</p>
       <h3 class="group-title">Final approval</h3>
       <label class="final-row">Who gives the final OK <select id="final-pick" aria-label="Who gives final approval"></select></label>
@@ -1639,7 +1674,94 @@ button.names-step:hover { color: var(--fg); }
   <button class="quiet" id="gate-out" type="button" hidden>Sign out</button>
 </div>
 
+<script>
+/* Bug tracker: catches what goes wrong for people using declan and sends it to the admin's Bugs page.
+   It records what broke, where, and the last few things the person clicked. It never records what anyone typed. */
+(function () {
+  const ENDPOINT = "https://wwehsdjcgvkbteeahpkv.supabase.co/functions/v1/monitor/report";
+  const started = Date.now();
+  const steps = [];
+  const sentThisVisit = new Map();
+  let queue = [];
+  let timer = null;
+  const short = (text, max) => String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, max);
+  function step(text) {
+    steps.push(short(text, 80) + " · " + Math.round((Date.now() - started) / 1000) + "s");
+    if (steps.length > 12) steps.shift();
+  }
+  function token() {
+    try {
+      const raw = localStorage.getItem("sb-wwehsdjcgvkbteeahpkv-auth-token");
+      return raw ? JSON.parse(raw).access_token || "" : "";
+    } catch (problem) { return ""; }
+  }
+  function flush() {
+    timer = null;
+    if (!queue.length) return;
+    const events = queue.splice(0, 10);
+    const headers = { "Content-Type": "application/json" };
+    const auth = token();
+    if (auth) headers.Authorization = "Bearer " + auth;
+    try {
+      fetch(ENDPOINT, { method: "POST", headers, body: JSON.stringify({ events }), keepalive: true }).catch(() => {});
+    } catch (problem) { /* the reporter must never break the page */ }
+    if (queue.length) timer = setTimeout(flush, 2000);
+  }
+  /* kind: crash, save, upload, file, slow, drive, server. "what" says what the person was doing. */
+  function report(kind, message, extra) {
+    try {
+      if (!navigator.onLine && kind !== "crash") return; // no internet isn't a declan bug
+      const text = short(message && message.message ? message.message : message, 300) || "(no message)";
+      const key = kind + "|" + text;
+      const seen = sentThisVisit.get(key) || 0;
+      if (seen >= 3) return; // the same thing over and over in one visit only needs to be told a few times
+      sentThisVisit.set(key, seen + 1);
+      const stack = message && message.stack ? short(message.stack, 1500) : (extra && extra.stack) || "";
+      queue.push({
+        kind, message: text, stack,
+        what: short(extra && extra.what, 120),
+        place: short((extra && extra.place) || location.hash || "/", 120),
+        post: short(extra && extra.post, 40),
+        steps: steps.slice(),
+        device: short(navigator.userAgent, 200),
+        screen: innerWidth + "×" + innerHeight,
+        since: Math.round((Date.now() - started) / 1000),
+      });
+      if (!timer) timer = setTimeout(flush, 800);
+    } catch (problem) { /* never throw from here */ }
+  }
+  window.__bug = { report, step };
+  window.addEventListener("error", (event) => {
+    // A picture or script that failed to load fires this too, without a message: count those as files.
+    if (event.target && event.target !== window && (event.target.src || event.target.href)) {
+      // A missing script breaks the page; a font that didn't load only changes how it looks, so it isn't reported.
+      if (event.target.tagName === "SCRIPT") report("file", "Couldn't load script " + short(event.target.src, 120));
+      return;
+    }
+    if (/ResizeObserver loop/.test(event.message || "")) return; // harmless browser noise
+    report("crash", event.error || event.message || "Script error", { stack: event.filename ? event.filename + ":" + event.lineno + ":" + event.colno : "" });
+  }, true);
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason;
+    if (reason && reason.name === "AbortError") return;
+    report("crash", reason || "Unhandled promise rejection");
+  });
+  document.addEventListener("click", (event) => {
+    const target = event.target && event.target.closest ? event.target.closest("button, a, summary, [role=button], [role=switch], select") : null;
+    if (!target) return;
+    const label = target.getAttribute("aria-label") || target.title || target.textContent || target.id;
+    step("Clicked " + (target.id ? "#" + target.id + " " : "") + "“" + short(label, 40) + "”");
+  }, true);
+  window.addEventListener("hashchange", () => step("Went to " + (location.hash || "calendar")));
+  window.addEventListener("load", () => {
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    const ms = nav ? nav.loadEventStart : Date.now() - started;
+    if (ms > 8000) report("slow", "Page took " + Math.round(ms / 1000) + "s to load", { what: "Opening declan" });
+  });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>if (!window.supabase && window.__bug) window.__bug.report("file", "Supabase library didn't load", { what: "Opening declan" });</script>
 <script>
 /* Connects the page to Supabase: sign-in, saved data, live updates, and file storage. */
 (function () {
@@ -1671,6 +1793,9 @@ button.names-step:hover { color: var(--fg); }
 
   /* The loading screen stays up long enough for one full run of the dots; the app loads behind it meanwhile. */
   const gateShownAt = performance.now();
+  setTimeout(() => {
+    if (!gate.hidden && gateForm.hidden && /Loading/.test(gateMessage.textContent) && window.__bug) window.__bug.report("slow", "Stuck on the loading screen for 20s", { what: "Opening declan" });
+  }, 20000);
   function finishEntry() {
     const wait = gateForm.hidden ? Math.max(0, 1300 - (performance.now() - gateShownAt)) : 0;
     setTimeout(() => { gate.hidden = true; }, wait);
@@ -2031,7 +2156,22 @@ button.names-step:hover { color: var(--fg); }
   /* Videos uploaded in this visit, so picking a cover frame doesn't need a trip back to Drive. */
   const localVideos = new Map();
   window.__localVideo = (driveId) => localVideos.get(driveId) || null;
-  window.__driveAlert = (file, problem) => driveCall("/alert", { file, error: String((problem && problem.message) || problem || "") }).catch(() => {});
+  window.__driveAlert = (file, problem) => {
+    if (window.__bug) window.__bug.report("drive", problem || "Drive upload failed", { what: "Saving " + file + " to Drive" });
+    return driveCall("/alert", { file, error: String((problem && problem.message) || problem || "") }).catch(() => {});
+  };
+  const MONITOR = "https://wwehsdjcgvkbteeahpkv.supabase.co/functions/v1/monitor";
+  async function monitorCall(route, body) {
+    const { data } = await sb.auth.getSession();
+    const response = await fetch(MONITOR + route, { method: "POST", headers: { Authorization: "Bearer " + (data.session ? data.session.access_token : ""), "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Bug tracker request failed");
+    return result;
+  }
+  window.__monitor = {
+    list: async () => (await monitorCall("/list")).bugs || [],
+    resolve: (id, status) => monitorCall("/resolve", { id, status }),
+  };
   window.__drive = {
     status: async (check) => (await driveCall("/status" + (check ? "?check=1" : ""))).json(),
     connect: async () => (await driveCall("/connect")).json(),
@@ -3916,10 +4056,12 @@ function render() {
   $("admin-setting").hidden = !isOwner;
   if (isOwner) renderFinalPick();
   if (isOwner && !driveChecked) { driveChecked = true; checkDrive(false); }
+  if (isOwner && !bugsCounted && window.__monitor) { bugsCounted = true; window.__monitor.list().then((list) => { bugList = list; const open = list.filter((bug) => bug.status === "open").length; $("bug-count").hidden = !open; $("bug-count").textContent = String(open); }).catch(() => {}); }
 }
 
 /* Google Drive connection, for the admin: who it's connected as, and whether Google still accepts it. */
 let driveChecked = false;
+let bugsCounted = false;
 async function checkDrive(ask) {
   const line = $("drive-status");
   if (!window.__drive) { line.textContent = "Drive isn't available here."; return; }
@@ -4031,6 +4173,96 @@ function renderStats() {
   body.replaceChildren(section("Last 7 days", tiles), section("People", people), stuckBox);
 }
 $("open-stats").addEventListener("click", () => showView("analytics"));
+$("open-bugs").addEventListener("click", () => showView("bugs"));
+
+/* ---------- Bugs (admin): what went wrong for people, from the bug tracker ---------- */
+const BUG_KINDS = { crash: "Crash", save: "Save failed", upload: "Upload failed", file: "File wouldn't load", slow: "Too slow", drive: "Google Drive", server: "Server" };
+let bugFilter = "open";
+let bugList = [];
+document.querySelectorAll("[data-bug-filter]").forEach((button) => button.addEventListener("click", () => {
+  bugFilter = button.dataset.bugFilter;
+  document.querySelectorAll("[data-bug-filter]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+  drawBugs();
+}));
+function agoText(iso) {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
+  if (minutes < 1440) return Math.round(minutes / 60) + " hr ago";
+  return Math.round(minutes / 1440) + (Math.round(minutes / 1440) === 1 ? " day ago" : " days ago");
+}
+async function renderBugs() {
+  const body = $("bugs-body");
+  if (!window.__monitor) { body.replaceChildren(el("p", "empty", "The bug tracker isn't available here.")); return; }
+  if (!bugList.length) body.replaceChildren(el("p", "empty", "Loading…"));
+  try {
+    bugList = await window.__monitor.list();
+    drawBugs();
+  } catch (problem) {
+    body.replaceChildren(el("p", "empty", String(problem.message || "").includes("admin") ? "Only the declan admin can see bugs." : "Couldn't load bugs just now. Try again in a minute."));
+  }
+}
+function drawBugs() {
+  const body = $("bugs-body");
+  const open = bugList.filter((bug) => bug.status === "open").length;
+  $("bug-count").hidden = !open;
+  $("bug-count").textContent = String(open);
+  const shown = bugList.filter((bug) => bug.status === bugFilter);
+  if (!shown.length) {
+    body.replaceChildren(el("p", "empty", bugFilter === "open" ? "No open bugs. Everything people did lately worked." : bugFilter === "fixed" ? "Nothing marked fixed yet." : "Nothing ignored."));
+    return;
+  }
+  body.replaceChildren(...shown.map((bug) => {
+    const card = el("details", "bug-card");
+    const summary = el("summary", "bug-summary");
+    const head = el("div", "bug-head");
+    head.append(el("span", "bug-kind bug-" + bug.kind, BUG_KINDS[bug.kind] || bug.kind));
+    if (bug.reopened_at && bug.status === "open") head.append(el("span", "bug-kind bug-back", "Came back"));
+    head.append(el("span", "bug-message", bug.message));
+    const people = (bug.users || []).filter(Boolean);
+    const meta = el("div", "bug-meta", (bug.count === 1 ? "Once" : bug.count + " times") + " · " + (people.length ? people.map((who) => who.startsWith("server:") ? "server" : objName(who)).filter((name, index, all) => all.indexOf(name) === index).join(", ") : "signed-out visitor") + " · last " + agoText(bug.last_seen) + " · first " + agoText(bug.first_seen));
+    summary.append(head, meta);
+    card.append(summary);
+    const latest = bug.latest || {};
+    const facts = el("dl", "bug-facts");
+    const fact = (label, value) => { if (!value) return; facts.append(el("dt", "", label), el("dd", "", value)); };
+    fact("Doing", latest.what);
+    fact("Where", latest.place);
+    fact("Function", latest.fn);
+    fact("Device", latest.device ? latest.device.replace(/Mozilla\/5\.0 /, "") + (latest.screen ? " · " + latest.screen : "") : "");
+    card.append(facts);
+    if (latest.post) {
+      const post = state.posts.find((item) => item.id === latest.post);
+      if (post) {
+        const link = el("button", "quiet bug-post", "Open the post: " + (post.title || "untitled"));
+        link.type = "button";
+        link.addEventListener("click", () => goToPost(post));
+        card.append(link);
+      }
+    }
+    if ((latest.steps || []).length) {
+      card.append(el("div", "group-title", "Steps before it happened"));
+      const list = el("ol", "bug-steps");
+      latest.steps.forEach((line) => list.append(el("li", "", line)));
+      card.append(list);
+    }
+    if (latest.stack) card.append(el("pre", "bug-stack", latest.stack));
+    const actions = el("div", "theme-options bug-actions");
+    const set = (status, label) => {
+      const button = el("button", "quiet", label);
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try { await window.__monitor.resolve(bug.id, status); bug.status = status; drawBugs(); showToast(status === "fixed" ? "Marked fixed. You'll hear if it comes back." : status === "ignored" ? "Ignored" : "Reopened"); }
+        catch (problem) { button.disabled = false; showToast("Couldn't update that bug. Try again."); }
+      });
+      actions.append(button);
+    };
+    if (bug.status === "open") { set("fixed", "Mark fixed"); set("ignored", "Ignore"); } else set("open", "Reopen");
+    card.append(actions);
+    return card;
+  }));
+}
 
 function renderFinalPick() {
   const pick = $("final-pick");
@@ -5216,6 +5448,7 @@ let newSince = Infinity;
 const isNewItem = (item) => (item.at || 0) > newSince && item.by && item.by !== myId && item.type !== "bump";
 
 function openPost(post) {
+  if (window.__bug) window.__bug.step(post ? "Opened a post (" + (post.kind || "post") + ", " + stageOf(post) + ")" : "Started a new post");
   passOpen = false;
   newSince = Infinity;
   if (unreadComments().some((item) => item.id === post.id) || updatesForMe(new Set()).some((item) => item.post.id === post.id)) {
@@ -5250,7 +5483,11 @@ function openNewPost(date) {
 let galleryIndex = 0;
 const assetUrls = new Map();
 function assetUrl(id) {
-  if (!assetUrls.has(id)) assetUrls.set(id, assets.signedUrl(id).catch(() => { assetUrls.delete(id); return null; }));
+  if (!assetUrls.has(id)) assetUrls.set(id, assets.signedUrl(id).catch((problem) => {
+    assetUrls.delete(id);
+    if (window.__bug) window.__bug.report("file", "A file couldn't be shown (" + (String(id).startsWith("drive.") ? "Drive" : "declan storage") + ")", { what: "Opening a post's files", post: editing && editing.id, stack: String((problem && problem.message) || problem || "") });
+    return null;
+  }));
   return assetUrls.get(id);
 }
 
@@ -6232,6 +6469,7 @@ async function uploadAssets(list) {
       updateHint();
     } catch (problem) {
       failed++;
+      if (window.__bug) window.__bug.report("upload", problem, { what: "Uploading a " + (String(file.type).split("/")[0] || "file") + " (" + Math.round(file.size / 1048576) + " MB)", post: draft && draft.id });
     }
   }
   if (draft !== owner) {
@@ -6388,6 +6626,7 @@ function showToast(message, undo, extra) {
 }
 
 function saveProblem(error) {
+  if (window.__bug) window.__bug.report("save", error || "Save failed", { what: "Saving" + (editing ? " a post" : ""), post: editing ? editing.id : "" });
   if (error && error.code === "quota_exceeded") return "This calendar is full, so the change wasn't saved.";
   return "That didn't save. Check your connection and try again.";
 }
@@ -6886,6 +7125,8 @@ function showView(view, fromHistory) {
   if (view === "analytics" && !isOwner) view = currentView = "calendar";
   $("stats-view").hidden = view !== "analytics";
   if (view === "analytics") renderStats();
+  $("bugs-view").hidden = view !== "bugs";
+  if (view === "bugs") renderBugs();
   [["pipeline", "pipe-btn"], ["settings", "settings"]]
     .forEach(([name, id]) => $(id).classList.toggle("is-active", view === name));
   $("cal-btn").classList.toggle("is-active", view === "calendar" || view === "feed" || view === "deck");
@@ -7380,7 +7621,8 @@ if (location.hash === "#pipeline") showView("pipeline");
 if (location.hash === "#feed") showView("feed");
 if (location.hash === "#deck") showView("deck");
 if (location.hash === "#analytics") showView("analytics");
-if (!["#settings", "#notifications", "#bumps", "#pipeline", "#feed", "#deck", "#analytics"].includes(location.hash)) $("cal-btn").classList.add("is-active");
+if (location.hash === "#bugs") showView("bugs");
+if (!["#settings", "#notifications", "#bumps", "#pipeline", "#feed", "#deck", "#analytics", "#bugs"].includes(location.hash)) $("cal-btn").classList.add("is-active");
 window.addEventListener("hashchange", () => {
   if (notificationsReady) openLinkedPost();
 });
@@ -7402,7 +7644,7 @@ window.addEventListener("popstate", () => {
     return;
   }
   const hash = location.hash.slice(1);
-  const views = ["settings", "notifications", "bumps", "pipeline", "feed", "deck", "analytics"];
+  const views = ["settings", "notifications", "bumps", "pipeline", "feed", "deck", "analytics", "bugs"];
   const target = views.includes(hash) ? hash : "calendar";
   if (target !== currentView) showView(target, true);
 });

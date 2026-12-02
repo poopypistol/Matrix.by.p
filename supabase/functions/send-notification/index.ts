@@ -62,7 +62,11 @@ async function sendSlack(email: string, title: string, lines: string[], link: st
     body: JSON.stringify({ channel, text, unfurl_links: false }),
   });
   const result = await response.json();
-  if (!result.ok) console.error("Slack message failed", email, result.error);
+  if (!result.ok) {
+    console.error("Slack message failed", email, result.error);
+    // Someone not in Slack isn't a bug; anything else (bad token, Slack down) is.
+    if (!["users_not_found", "user_not_found", "channel_not_found"].includes(result.error)) await reportServerError("send-notification", "Slack message failed: " + result.error, "Sending a Slack message");
+  }
   return Boolean(result.ok);
 }
 
@@ -177,7 +181,10 @@ async function sendCard(email: string, title: string, blocks: any[], fallback: s
     body: JSON.stringify({ channel, text: title + ": " + fallback, blocks, unfurl_links: false }),
   });
   const result = await response.json();
-  if (!result.ok) console.error("Slack card failed", email, result.error);
+  if (!result.ok) {
+    console.error("Slack card failed", email, result.error);
+    if (!["users_not_found", "user_not_found", "channel_not_found"].includes(result.error)) await reportServerError("send-notification", "Slack card failed: " + result.error, "Sending an approval card");
+  }
   return Boolean(result.ok);
 }
 
@@ -291,6 +298,7 @@ async function send(subscriptions: any[], email: string, payload: object) {
         await db.from("push_subscriptions").delete().eq("endpoint", row.endpoint);
       } else {
         console.error("Push failed", problem.statusCode, problem.body || problem.message);
+        await reportServerError("send-notification", "Phone/browser notification failed (" + problem.statusCode + ")", "Sending a push notification");
       }
     }
   }
@@ -302,7 +310,34 @@ async function once(key: string) {
   return !error;
 }
 
-Deno.serve(async (request) => {
+
+/* ---------- bug tracker: this function reports its own failures ---------- */
+async function reportServerError(fn: string, problem: unknown, what = "") {
+  try {
+    await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/monitor/report", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ kind: "server", fn, what, message: String((problem as Error)?.message || problem).slice(0, 300), stack: String((problem as Error)?.stack || "").slice(0, 1500) }] }),
+    });
+  } catch { /* reporting must never break the function */ }
+}
+function watched(fn: string, handle: (request: Request) => Promise<Response>) {
+  return async (request: Request) => {
+    try {
+      const response = await handle(request);
+      if (response.status >= 500) {
+        const text = await response.clone().text().catch(() => "");
+        await reportServerError(fn, text || "Status " + response.status, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      }
+      return response;
+    } catch (problem) {
+      await reportServerError(fn, problem, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      return new Response(JSON.stringify({ error: "Something went wrong" }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+    }
+  };
+}
+
+Deno.serve(watched("send-notification", async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   const config = await keys();
   webpush.setVapidDetails("mailto:sonsoles@digitalmediaarchitects.com", config.public_key, config.private_key);
@@ -328,6 +363,8 @@ Deno.serve(async (request) => {
   }
 
   const now = Date.now();
+  // Heartbeat for the health check: proves the scheduled job is still running.
+  await db.from("google_folders").upsert({ key: "heartbeat/notify", folder_id: String(now) });
   const [{ data: members }, { data: clients }, { data: posts }, { data: notes }, { data: preferences }] =
     await Promise.all([
       db.from("members").select("*"), db.from("clients").select("id, name"),
@@ -363,6 +400,7 @@ Deno.serve(async (request) => {
     }
   } catch (problem) {
     console.error("Monthly preview cleanup failed", problem);
+    await reportServerError("send-notification", problem, "Monthly preview cleanup");
   }
   let sent = 0;
 
@@ -380,6 +418,7 @@ Deno.serve(async (request) => {
         if (await sendCard(email, title, blocks, name)) { sent++; return; }
       } catch (problem) {
         console.error("Card failed, sending plain message", problem);
+        await reportServerError("send-notification", problem, "Building an approval card");
       }
     }
     if (await sendSlack(email, title, [name, ...String(detail).split("\n")], SITE + path)) sent++;
@@ -463,4 +502,4 @@ Deno.serve(async (request) => {
   // Deleted posts are removed for good by the site 30 minutes after deletion (this function only reads posts).
   await db.from("sent_notifications").delete().lt("sent_at", new Date(now - 7 * 86400000).toISOString());
   return Response.json({ sent });
-});
+}));

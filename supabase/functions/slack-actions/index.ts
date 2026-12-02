@@ -236,7 +236,34 @@ function withChoice(blocks: any[], option: number) {
   });
 }
 
-Deno.serve(async (request) => {
+
+/* ---------- bug tracker: this function reports its own failures ---------- */
+async function reportServerError(fn: string, problem: unknown, what = "") {
+  try {
+    await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/monitor/report", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ kind: "server", fn, what, message: String((problem as Error)?.message || problem).slice(0, 300), stack: String((problem as Error)?.stack || "").slice(0, 1500) }] }),
+    });
+  } catch { /* reporting must never break the function */ }
+}
+function watched(fn: string, handle: (request: Request) => Promise<Response>) {
+  return async (request: Request) => {
+    try {
+      const response = await handle(request);
+      if (response.status >= 500) {
+        const text = await response.clone().text().catch(() => "");
+        await reportServerError(fn, text || "Status " + response.status, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      }
+      return response;
+    } catch (problem) {
+      await reportServerError(fn, problem, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      return new Response(JSON.stringify({ error: "Something went wrong" }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+    }
+  };
+}
+
+Deno.serve(watched("slack-actions", async (request) => {
   if (request.method !== "POST") return new Response("ok");
   const raw = await request.text();
   if (!(await verified(request, raw))) return new Response("Not allowed", { status: 401 });
@@ -329,4 +356,4 @@ Deno.serve(async (request) => {
     return Response.json({ response_action: "clear" });
   }
   return new Response("");
-});
+}));

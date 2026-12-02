@@ -303,7 +303,34 @@ async function runTest() {
   return out;
 }
 
-Deno.serve(async (request) => {
+
+/* ---------- bug tracker: this function reports its own failures ---------- */
+async function reportServerError(fn: string, problem: unknown, what = "") {
+  try {
+    await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/monitor/report", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ kind: "server", fn, what, message: String((problem as Error)?.message || problem).slice(0, 300), stack: String((problem as Error)?.stack || "").slice(0, 1500) }] }),
+    });
+  } catch { /* reporting must never break the function */ }
+}
+function watched(fn: string, handle: (request: Request) => Promise<Response>) {
+  return async (request: Request) => {
+    try {
+      const response = await handle(request);
+      if (response.status >= 500) {
+        const text = await response.clone().text().catch(() => "");
+        await reportServerError(fn, text || "Status " + response.status, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      }
+      return response;
+    } catch (problem) {
+      await reportServerError(fn, problem, new URL(request.url).pathname.split("/").slice(3).join("/") || "request");
+      return new Response(JSON.stringify({ error: "Something went wrong" }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+    }
+  };
+}
+
+Deno.serve(watched("google-drive", async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
   const path = new URL(request.url).pathname.split("/google-drive")[1] || "/";
 
@@ -474,4 +501,4 @@ Deno.serve(async (request) => {
     try { return json(await runTest()); } catch (problem) { return json({ error: String((problem as Error).message || problem) }, 500); }
   }
   return json({ error: "Unknown route" }, 404);
-});
+}));
