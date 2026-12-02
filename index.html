@@ -674,6 +674,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .link-btn { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .drop-zone { border-radius: 6px; outline: 2px dashed transparent; outline-offset: 6px; transition: outline-color .12s, background .12s; }
 .drop-zone.is-over { outline-color: var(--accent); background: var(--hover); }
+.drive-play { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); cursor: pointer; }
+.drive-play svg { width: 28px; height: 28px; margin-left: 4px; }
+.drive-play:hover { background: rgba(0,0,0,.7); }
+.drive-player { width: 100%; height: 100%; border: 0; display: block; }
+.drive-wait { position: absolute; left: 8px; right: 8px; bottom: 8px; font-size: 11px; opacity: .7; text-align: center; }
 .hold-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 10px 12px 10px 14px; border-radius: 12px; background: var(--hover, rgba(127,127,127,.1)); color: var(--fg); font-size: 14px; }
 .hold-banner .hold-text { min-width: 0; color: var(--muted); }
 .hold-banner .hold-text b { color: var(--fg); }
@@ -1368,6 +1373,12 @@ button.names-step:hover { color: var(--fg); }
       <p class="empty">See who has finished setting up and what's still missing.</p>
       <h3 class="group-title">Final approval</h3>
       <label class="final-row">Who gives the final OK <select id="final-pick" aria-label="Who gives final approval"></select></label>
+      <h3 class="group-title">Google Drive</h3>
+      <p class="empty" id="drive-status">Checking the connection.</p>
+      <div class="theme-options">
+        <button class="quiet" id="drive-check" type="button">Check connection</button>
+        <button class="quiet" id="drive-reconnect" type="button">Reconnect</button>
+      </div>
       <div class="invite-list" id="invite-list"></div>
     </div>  </section>
 </div>
@@ -1941,28 +1952,91 @@ button.names-step:hover { color: var(--fg); }
     if (!driveClients) driveClients = driveCall("/status").then((response) => response.json()).then((data) => (data.connected ? data.clients || [] : [])).catch(() => []);
     return driveClients.then((list) => list.includes(clientId));
   }
-  /* A 1080px JPEG: plenty for the calendar and the post, a fraction of the original's size. */
+  /* A 1080px JPEG: plenty for the calendar and the post, a fraction of the original's size.
+     For a video it's a still from about a second in. */
   async function previewOf(file) {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(1, 1080 / Math.max(image.width, image.height));
+    const image = String(file.type).startsWith("video/") ? await videoStill(file) : await createImageBitmap(file);
+    const width = image.videoWidth || image.width;
+    const height = image.videoHeight || image.height;
+    const scale = Math.min(1, 1080 / Math.max(width, height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
     canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("preview"))), "image/jpeg", 0.82));
   }
-  async function toDrive(file, meta) {
-    // The preview first: if this browser can't read the photo (like an iPhone HEIC in Chrome), nothing goes to Drive.
+  function videoStill(file) {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      const url = URL.createObjectURL(file);
+      const fail = () => { URL.revokeObjectURL(url); reject(new Error("This browser can't read that video")); };
+      video.muted = true;
+      video.preload = "auto";
+      video.onerror = fail;
+      video.onloadeddata = () => { video.currentTime = Math.min(1, (video.duration || 2) / 2); };
+      video.onseeked = () => { URL.revokeObjectURL(url); resolve(video); };
+      video.src = url;
+      setTimeout(fail, 20000);
+    });
+  }
+  /* Sends the file in one go, with progress. If the connection drops, asks Drive how much arrived and carries on from there. */
+  function putToDrive(uploadUrl, file, onProgress) {
+    const sendFrom = (start) => new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", uploadUrl);
+      if (start > 0) xhr.setRequestHeader("Content-Range", "bytes " + start + "-" + (file.size - 1) + "/" + file.size);
+      xhr.upload.onprogress = (event) => { if (onProgress && file.size) onProgress((start + event.loaded) / file.size); };
+      xhr.onload = () => (xhr.status === 200 || xhr.status === 201 ? resolve(JSON.parse(xhr.responseText)) : reject(Object.assign(new Error("Drive upload failed (" + xhr.status + ")"), { status: xhr.status })));
+      xhr.onerror = () => reject(Object.assign(new Error("Connection dropped"), { status: 0 }));
+      xhr.send(start > 0 ? file.slice(start) : file);
+    });
+    const received = () => new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", uploadUrl);
+      xhr.setRequestHeader("Content-Range", "bytes */" + file.size);
+      xhr.onload = () => {
+        if (xhr.status === 200 || xhr.status === 201) return resolve({ done: JSON.parse(xhr.responseText) });
+        const range = xhr.getResponseHeader("Range");
+        resolve({ next: range ? Number(range.split("-")[1]) + 1 : 0 });
+      };
+      xhr.onerror = () => resolve({ next: -1 });
+      xhr.send();
+    });
+    return (async () => {
+      let start = 0;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try { return await sendFrom(start); } catch (problem) {
+          if (problem.status >= 400 && problem.status < 500) throw problem;
+          await new Promise((wait) => setTimeout(wait, 1500 * (attempt + 1)));
+          const check = await received();
+          if (check.done) return check.done;
+          if (check.next >= 0) start = check.next;
+        }
+      }
+      throw new Error("Drive upload kept dropping");
+    })();
+  }
+  async function toDrive(file, meta, onProgress) {
+    // The preview first: if this browser can't read the photo or video (like an iPhone HEIC in Chrome), nothing goes to Drive.
     const preview = await previewOf(file);
     const session = await (await driveCall("/upload-session", { ...meta, name: file.name, type: file.type, size: file.size })).json();
-    const put = await fetch(session.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-    if (!put.ok) throw new Error("Drive upload failed (" + put.status + ")");
-    const driveId = (await put.json()).id;
+    const driveId = (await putToDrive(session.uploadUrl, file, onProgress)).id;
     const path = "drive." + driveId + "." + file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") + ".jpg";
     const { error } = await sb.storage.from("assets").upload(path, preview, { contentType: "image/jpeg" });
     if (error) throw error;
-    return { id: path, contentType: "image/jpeg", drive: driveId };
+    const isVideo = String(file.type).startsWith("video/");
+    if (isVideo) localVideos.set(driveId, file);
+    return { id: path, contentType: isVideo ? file.type : "image/jpeg", drive: driveId };
   }
+  /* Videos uploaded in this visit, so picking a cover frame doesn't need a trip back to Drive. */
+  const localVideos = new Map();
+  window.__localVideo = (driveId) => localVideos.get(driveId) || null;
+  window.__driveAlert = (file, problem) => driveCall("/alert", { file, error: String((problem && problem.message) || problem || "") }).catch(() => {});
+  window.__drive = {
+    status: async (check) => (await driveCall("/status" + (check ? "?check=1" : ""))).json(),
+    connect: async () => (await driveCall("/connect")).json(),
+    on: (clientId) => driveOn(clientId),
+  };
   /* After a post is saved, Drive catches up: folder and file names, month, client, carousel order.
      Waits a moment so a burst of saves becomes one sync. */
   const syncTimers = new Map();
@@ -1979,12 +2053,16 @@ button.names-step:hover { color: var(--fg); }
   }
   window.__syncDrive = syncDrive;
   const assets = {
-    async upload(file, meta) {
-      if (meta && meta.client && String(file.type).startsWith("image/") && !/svg|gif/.test(file.type) && await driveOn(meta.client)) {
+    async upload(file, meta, onProgress) {
+      const type = String(file.type);
+      if (meta && meta.client && (type.startsWith("video/") || (type.startsWith("image/") && !/svg|gif/.test(type))) && await driveOn(meta.client)) {
         try {
-          return await toDrive(file, meta);
+          return await toDrive(file, meta, onProgress);
         } catch (problem) {
-          console.warn("Drive upload failed, keeping it in declan", problem);
+          console.warn("Drive upload failed", problem);
+          window.__driveAlert(file.name, problem);
+          // Big videos can't fall back to declan's own storage (50 MB cap), so those just fail.
+          if (file.size > 50 * 1024 * 1024) throw problem;
           if (typeof showToast === "function") showToast("Couldn't save " + file.name + " to Drive, so it's kept in declan");
         }
       }
@@ -2003,16 +2081,34 @@ button.names-step:hover { color: var(--fg); }
       if (error) throw error;
     },
     /* The original from Drive, as a link the browser can save. */
-    async driveFile(driveId) {
+    async driveFile(driveId, onProgress) {
       const { data } = await sb.auth.getSession();
       const response = await fetch(DRIVE + "/file?id=" + encodeURIComponent(driveId), { headers: { Authorization: "Bearer " + (data.session ? data.session.access_token : "") } });
       if (!response.ok) throw new Error("Drive download failed");
-      return URL.createObjectURL(await response.blob());
+      const total = Number(response.headers.get("content-length")) || 0;
+      if (!onProgress || !response.body) return URL.createObjectURL(await response.blob());
+      const reader = response.body.getReader();
+      const parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        got += value.length;
+        onProgress(total ? got / total : 0, got);
+      }
+      return URL.createObjectURL(new Blob(parts, { type: response.headers.get("content-type") || "" }));
     },
     async signedUrl(id, downloadName) {
       const { data, error } = await sb.storage.from("assets").createSignedUrl(id, 3600, downloadName ? { download: downloadName } : undefined);
-      if (error) throw error;
-      return data.signedUrl;
+      if (!error) return data.signedUrl;
+      // Older posts' previews are cleared out monthly: show a picture from Drive instead.
+      const driveId = String(id).startsWith("drive.") ? String(id).split(".")[1] : "";
+      if (!driveId || downloadName) throw error;
+      const session = await sb.auth.getSession();
+      const response = await fetch(DRIVE + "/thumb?id=" + encodeURIComponent(driveId), { headers: { Authorization: "Bearer " + (session.data.session ? session.data.session.access_token : "") } });
+      if (!response.ok) throw new Error("No picture from Drive yet");
+      return URL.createObjectURL(await response.blob());
     }
   };
 
@@ -3819,6 +3915,38 @@ function render() {
   $("invite-buttons").hidden = !isOwner;
   $("admin-setting").hidden = !isOwner;
   if (isOwner) renderFinalPick();
+  if (isOwner && !driveChecked) { driveChecked = true; checkDrive(false); }
+}
+
+/* Google Drive connection, for the admin: who it's connected as, and whether Google still accepts it. */
+let driveChecked = false;
+async function checkDrive(ask) {
+  const line = $("drive-status");
+  if (!window.__drive) { line.textContent = "Drive isn't available here."; return; }
+  line.textContent = ask ? "Asking Google…" : "Checking the connection.";
+  try {
+    const status = await window.__drive.status(true);
+    if (!status.connected) line.textContent = "Not connected. Press Reconnect and sign in with your DMA Google account.";
+    else if (status.working === false) line.textContent = "Connected as " + status.email + ", but Google stopped accepting it. Press Reconnect to fix it. Until then, new files stay in declan.";
+    else line.textContent = "Connected as " + status.email + ". Photos and videos for all " + status.clients.length + " clients go to Drive.";
+  } catch (problem) {
+    line.textContent = "Couldn't reach Drive just now. Try Check connection again in a minute.";
+  }
+}
+$("drive-check").addEventListener("click", () => checkDrive(true));
+$("drive-reconnect").addEventListener("click", async () => {
+  const button = $("drive-reconnect");
+  button.disabled = true;
+  try {
+    const { link } = await window.__drive.connect();
+    if (link) location.href = link;
+  } catch (problem) {
+    showToast("Couldn't start the Google sign-in. Try again.");
+  } finally { button.disabled = false; }
+});
+if (location.hash === "#google-connected" || location.hash === "#google-failed") {
+  setTimeout(() => showToast(location.hash === "#google-connected" ? "Google Drive reconnected" : "Google Drive didn't connect. Try Reconnect again."), 800);
+  history.replaceState(null, "", "#settings");
 }
 
 /* Admin analytics: built only from what declan already records, nothing extra is tracked. */
@@ -5145,6 +5273,27 @@ async function fillMedia(box, file, small, isCurrent) {
     image.src = url;
     image.alt = small ? "" : file.name;
     box.append(image);
+  } else if (kind === "video" && file.drive) {
+    /* The video lives in Drive: declan shows its still, and plays it in Drive's own player. */
+    const still = el("img");
+    still.src = url;
+    still.alt = small ? "" : file.name;
+    box.append(still);
+    if (!small) {
+      const play = el("button", "drive-play");
+      play.type = "button";
+      play.setAttribute("aria-label", "Play " + file.name);
+      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+      play.addEventListener("click", () => {
+        const frame = el("iframe", "drive-player");
+        frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(file.drive) + "/preview";
+        frame.allow = "autoplay; fullscreen";
+        frame.setAttribute("allowfullscreen", "");
+        frame.title = file.name;
+        box.replaceChildren(frame, el("span", "gallery-note drive-wait", "If it says it's still processing, Drive needs a few minutes after an upload. Try again shortly."));
+      });
+      box.append(play);
+    }
   } else if (kind === "video") {
     const video = el("video");
     if (!small) {
@@ -5300,6 +5449,34 @@ function renderAssetPreview() {
       slider.min = "0";
       slider.max = "1000";
       slider.value = "0";
+      if (file.drive && !media.querySelector("video")) {
+        /* Picking a frame needs the video itself: from this visit's upload if we have it, else from Drive. */
+        const load = el("button", "quiet", "Load video to pick a frame");
+        load.type = "button";
+        load.addEventListener("click", async () => {
+          load.disabled = true;
+          try {
+            const local = window.__localVideo && window.__localVideo(file.drive);
+            const url = local ? URL.createObjectURL(local) : await assets.driveFile(file.drive, (share, bytes) => {
+              load.textContent = "Loading from Drive · " + (share ? Math.round(share * 100) + "%" : Math.round(bytes / 1048576) + " MB");
+            });
+            const video = el("video");
+            video.src = url;
+            video.muted = true;
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = "auto";
+            media.replaceChildren(video);
+            load.remove();
+            picker.hidden = false;
+            grab.hidden = false;
+          } catch (problem) {
+            load.disabled = false;
+            load.textContent = "Couldn't load it. Try again";
+          }
+        });
+        actions.append(load);
+      }
       slider.addEventListener("input", () => {
         const video = media.querySelector("video");
         if (!video) return;
@@ -5308,8 +5485,10 @@ function renderAssetPreview() {
         else { video.preload = "auto"; video.addEventListener("loadedmetadata", seek, { once: true }); video.load(); }
       });
       picker.append(label, slider);
+      picker.hidden = Boolean(file.drive) && !media.querySelector("video");
       preview.append(picker);
       const grab = el("button", "quiet", "Use this frame as cover");
+      grab.hidden = picker.hidden;
       grab.type = "button";
       grab.title = "Slide or pause on the frame you want, then click";
       grab.addEventListener("click", () => {
@@ -6015,8 +6194,11 @@ async function uploadAssets(list) {
     files = kept;
     if (!files.length) return;
   } else showAssetError([]);
-  const tooBig = files.filter((file) => file.size > 50 * 1024 * 1024);
-  const ready = files.filter((file) => file.size <= 50 * 1024 * 1024);
+  /* declan's own storage takes files up to 50 MB; clients on Drive can upload big videos (up to 5 GB). */
+  const onDrive = window.__drive ? await window.__drive.on(uploadMeta("").client).catch(() => false) : false;
+  const cap = (onDrive ? 5 * 1024 : 50) * 1024 * 1024;
+  const tooBig = files.filter((file) => file.size > cap);
+  const ready = files.filter((file) => file.size <= cap);
   error.hidden = true;
   upload.disabled = true;
   const firstNew = (draft.assetFiles || []).length;
@@ -6024,9 +6206,12 @@ async function uploadAssets(list) {
   const version = draft.activeVersion;
   let failed = 0;
   for (const [index, file] of ready.entries()) {
-    upload.textContent = ready.length > 1 ? "Uploading " + (index + 1) + " of " + ready.length : "Uploading";
+    const label = ready.length > 1 ? "Uploading " + (index + 1) + " of " + ready.length : "Uploading";
+    upload.textContent = label;
     try {
-      const stored = await assets.upload(file, uploadMeta(String(((draft && draft.assetFiles) || []).length + 1)));
+      const stored = await assets.upload(file, uploadMeta(String(((draft && draft.assetFiles) || []).length + 1)), (share) => {
+        if (file.size > 5 * 1024 * 1024) upload.textContent = label + " · " + Math.min(99, Math.round(share * 100)) + "%";
+      });
       uploadsThisOpen.push(stored.id);
       const entry = { id: stored.id, name: file.name, type: stored.contentType || file.type, ...(stored.drive ? { drive: stored.drive } : {}) };
       const size = sizes.get(file) || (rules ? null : await measureFile(file));
@@ -6056,7 +6241,7 @@ async function uploadAssets(list) {
     if (video) await autoFrameCover(video);
   }
   const notes = [];
-  if (tooBig.length) notes.push((tooBig.length === 1 ? tooBig[0].name + " is" : tooBig.length + " files are") + " over 50 MB. Paste a Google Drive link instead.");
+  if (tooBig.length) notes.push((tooBig.length === 1 ? tooBig[0].name + " is" : tooBig.length + " files are") + (onDrive ? " over 5 GB." : " over 50 MB.") + " Paste a Google Drive link instead.");
   if (failed) notes.push((failed === 1 ? "1 file" : failed + " files") + " didn't upload. Try again, or paste a link instead.");
   if (notes.length) {
     error.textContent = notes.join(" ");

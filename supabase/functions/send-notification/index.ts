@@ -338,6 +338,32 @@ Deno.serve(async (request) => {
   const clientName = Object.fromEntries((clients || []).map((client) => [client.id, client.name]));
   const prefs = Object.fromEntries((preferences || []).map((row) => [row.email, row.data || {}]));
   const notesByPost = Object.fromEntries((notes || []).map((row) => [row.post_id, row.comments || []]));
+
+  // Once a month: clear declan's own small previews of Drive files for posts dated before last month.
+  // The originals stay in Drive, and declan shows a picture from Drive if anyone opens those posts again.
+  try {
+    const pacific = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
+    const monthKey = "cleanup/" + pacific.getFullYear() + "-" + String(pacific.getMonth() + 1).padStart(2, "0");
+    const { data: done } = await db.from("google_folders").select("key").eq("key", monthKey).maybeSingle();
+    if (!done) {
+      const before = new Date(pacific.getFullYear(), pacific.getMonth() - 1, 1);
+      const cutoff = before.getFullYear() + "-" + String(before.getMonth() + 1).padStart(2, "0") + "-01";
+      const ids: string[] = [];
+      for (const post of posts || []) {
+        if (!post.post_date || post.post_date >= cutoff) continue;
+        const files = [...(Array.isArray(post.asset_file) ? post.asset_file : post.asset_file ? [post.asset_file] : []), ...(post.cover_file ? [post.cover_file] : [])];
+        for (const file of files) if (file && typeof file.id === "string" && file.id.startsWith("drive.")) ids.push(file.id);
+      }
+      for (let start = 0; start < ids.length; start += 100) {
+        const { error } = await db.storage.from("assets").remove(ids.slice(start, start + 100));
+        if (error) throw error;
+      }
+      await db.from("google_folders").upsert({ key: monthKey, folder_id: String(ids.length) });
+      console.log("Monthly preview cleanup", monthKey, "cleared", ids.length, "previews from posts before", cutoff);
+    }
+  } catch (problem) {
+    console.error("Monthly preview cleanup failed", problem);
+  }
   let sent = 0;
 
   // Links open the post at the part the message is about: comments, the action buttons, or caption options.

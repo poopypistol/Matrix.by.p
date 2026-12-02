@@ -53,6 +53,14 @@ async function readState(state: string) {
   return Date.now() - data.at < 15 * 60000 ? data : null;
 }
 
+/* Which clients keep their files in Drive. "*" means every client, including ones added later. */
+async function driveClientIds(saved: any): Promise<string[]> {
+  const list = ((saved && saved.clients) || []) as string[];
+  if (!list.includes("*")) return list;
+  const { data } = await db.from("clients").select("id");
+  return (data || []).map((row: any) => row.id);
+}
+
 /* ---------- Google tokens ---------- */
 async function connection() {
   const { data } = await db.from("google_connection").select("*").eq("id", 1).maybeSingle();
@@ -321,17 +329,23 @@ Deno.serve(async (request) => {
   if (!caller.email || !caller.role || caller.role === "client") return json({ error: "Not allowed" }, 401);
   if (!clientId || !clientSecret) return json({ error: "Google isn't set up yet (missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET)" }, 500);
 
-  // Which clients keep their files in Drive (only these, while we test).
+  // Which clients keep their files in Drive ("*" in the saved list means all of them).
   if (path.startsWith("/status")) {
     const saved = await connection();
-    return json({ connected: Boolean(saved && saved.refresh_token), email: saved ? saved.email : "", clients: (saved && saved.clients) || [] });
+    // ?check=1 also asks Google whether the saved connection still works.
+    let working: boolean | null = null;
+    let problem = "";
+    if (new URL(request.url).searchParams.get("check") && saved && saved.refresh_token) {
+      try { await accessToken(); working = true; } catch (error) { working = false; problem = String((error as Error).message || error); }
+    }
+    return json({ connected: Boolean(saved && saved.refresh_token), working, problem, email: saved ? saved.email : "", clients: await driveClientIds(saved) });
   }
   // Start an upload: declan makes the folders, then the browser sends the file straight to Drive.
   if (path.startsWith("/upload-session")) {
     try {
       const body = await request.json();
       const { token, saved } = await accessToken();
-      if (!((saved.clients || []) as string[]).includes(body.client)) return json({ error: "Drive isn't on for this client" }, 400);
+      if (!(await driveClientIds(saved)).includes(body.client)) return json({ error: "Drive isn't on for this client" }, 400);
       if (!/^[A-Za-z0-9_-]{4,80}$/.test(String(body.post || ""))) return json({ error: "Missing post" }, 400);
       const parent = await postFolder(token, saved, body.post, body.client, body.date || "", body.title || "");
       const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id", {
@@ -372,6 +386,47 @@ Deno.serve(async (request) => {
       if (!meta) return json({ error: "Not a declan file" }, 404);
       const file = await google(token, "/drive/v3/files/" + id + "?alt=media&supportsAllDrives=true");
       return new Response(file.body, { headers: { ...cors, "Content-Type": meta.mimeType || "application/octet-stream", "Cache-Control": "private, max-age=3600" } });
+    } catch (problem) { return json({ error: String((problem as Error).message || problem) }, 500); }
+  }
+  // A picture of the file (photo or video frame), for when declan's own preview was cleared out.
+  if (path.startsWith("/thumb")) {
+    try {
+      const id = new URL(request.url).searchParams.get("id") || "";
+      const { token } = await accessToken();
+      if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return json({ error: "Not a declan file" }, 404);
+      const meta = await (await google(token, "/drive/v3/files/" + id + "?fields=mimeType,appProperties,thumbnailLink&supportsAllDrives=true")).json();
+      if (!meta.appProperties || meta.appProperties.declan !== "1") return json({ error: "Not a declan file" }, 404);
+      if (meta.thumbnailLink) {
+        const picture = await fetch(String(meta.thumbnailLink).replace(/=s\d+$/, "=s1080"), { headers: { Authorization: "Bearer " + token } });
+        if (picture.ok) return new Response(picture.body, { headers: { ...cors, "Content-Type": picture.headers.get("content-type") || "image/jpeg", "Cache-Control": "private, max-age=86400" } });
+      }
+      if (String(meta.mimeType || "").startsWith("image/")) {
+        const file = await google(token, "/drive/v3/files/" + id + "?alt=media&supportsAllDrives=true");
+        return new Response(file.body, { headers: { ...cors, "Content-Type": meta.mimeType, "Cache-Control": "private, max-age=86400" } });
+      }
+      return json({ error: "No picture yet (Drive may still be processing it)" }, 404);
+    } catch (problem) { return json({ error: String((problem as Error).message || problem) }, 500); }
+  }
+  // An upload to Drive failed in someone's browser: tell the admin in Slack, at most once an hour.
+  if (path.startsWith("/alert")) {
+    try {
+      const body = await request.json().catch(() => ({}));
+      const { data: last } = await db.from("google_folders").select("folder_id").eq("key", "alert/drive").maybeSingle();
+      if (last && Date.now() - Number(last.folder_id) < 3600000) return json({ sent: false, reason: "already alerted this hour" });
+      await db.from("google_folders").upsert({ key: "alert/drive", folder_id: String(Date.now()) });
+      const { data: admins } = await db.from("members").select("email").eq("role", "admin");
+      const slackToken = Deno.env.get("SLACK_BOT_TOKEN") || "";
+      let sent = false;
+      for (const admin of admins || []) {
+        if (!slackToken) break;
+        const who = await (await fetch("https://slack.com/api/users.lookupByEmail?email=" + encodeURIComponent(admin.email), { headers: { Authorization: "Bearer " + slackToken } })).json();
+        if (!who.ok) continue;
+        const text = "*declan couldn't save a file to Google Drive*\n" + String(body.file || "A file").slice(0, 120) + " (" + caller.email + ")\n" + String(body.error || "").slice(0, 300) +
+          "\nThe file was kept in declan instead, so nothing is lost. If this keeps happening, open declan, go to Settings and press Reconnect next to Google Drive.";
+        const result = await (await fetch("https://slack.com/api/chat.postMessage", { method: "POST", headers: { Authorization: "Bearer " + slackToken, "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ channel: who.user.id, text }) })).json();
+        sent = sent || Boolean(result.ok);
+      }
+      return json({ sent });
     } catch (problem) { return json({ error: String((problem as Error).message || problem) }, 500); }
   }
   // Removed from a post: into Drive's trash, which empties itself after 30 days.
