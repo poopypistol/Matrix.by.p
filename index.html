@@ -4184,6 +4184,13 @@ document.querySelectorAll("[data-bug-filter]").forEach((button) => button.addEve
   document.querySelectorAll("[data-bug-filter]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
   drawBugs();
 }));
+/* "Chrome on Mac" instead of the browser's long self-description. */
+function deviceName(agent) {
+  const text = String(agent);
+  const browser = /Edg\//.test(text) ? "Edge" : /Claude\//.test(text) ? "Claude app" : /Firefox\//.test(text) ? "Firefox" : /Chrome\//.test(text) ? "Chrome" : /Safari\//.test(text) ? "Safari" : "A browser";
+  const system = /iPhone/.test(text) ? "iPhone" : /iPad/.test(text) ? "iPad" : /Android/.test(text) ? "Android" : /Mac OS X/.test(text) ? "Mac" : /Windows/.test(text) ? "Windows" : "a computer";
+  return browser + " on " + system;
+}
 function agoText(iso) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (minutes < 1) return "just now";
@@ -4227,9 +4234,9 @@ function drawBugs() {
     const facts = el("dl", "bug-facts");
     const fact = (label, value) => { if (!value) return; facts.append(el("dt", "", label), el("dd", "", value)); };
     fact("Doing", latest.what);
-    fact("Where", latest.place);
+    fact("Where", latest.place === "/" ? "Calendar" : String(latest.place || "").replace(/^#/, "").replace(/^post-.*/, "A post link"));
     fact("Function", latest.fn);
-    fact("Device", latest.device ? latest.device.replace(/Mozilla\/5\.0 /, "") + (latest.screen ? " · " + latest.screen : "") : "");
+    fact("Device", latest.device ? deviceName(latest.device) + (latest.screen ? " · " + latest.screen : "") : "");
     card.append(facts);
     if (latest.post) {
       const post = state.posts.find((item) => item.id === latest.post);
