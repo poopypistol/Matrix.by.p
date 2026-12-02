@@ -5290,7 +5290,9 @@ async function fillMedia(box, file, small, isCurrent) {
         frame.allow = "autoplay; fullscreen";
         frame.setAttribute("allowfullscreen", "");
         frame.title = file.name;
-        box.replaceChildren(frame, el("span", "gallery-note drive-wait", "If it says it's still processing, Drive needs a few minutes after an upload. Try again shortly."));
+        const wait = el("span", "gallery-note drive-wait", "If it says it's still processing, Drive needs a few minutes after an upload. Try again shortly.");
+        box.replaceChildren(frame, wait);
+        setTimeout(() => wait.remove(), 8000);
       });
       box.append(play);
     }
@@ -5506,7 +5508,9 @@ function renderAssetPreview() {
   const open = el("a", "", "Open file");
   open.target = "_blank";
   open.rel = "noopener";
-  assetUrl(file.id).then((url) => { if (url) open.href = url; else open.hidden = true; });
+  /* Files in Drive open in Drive (the full original, and videos play there); others open declan's copy. */
+  if (file.drive) open.href = "https://drive.google.com/file/d/" + encodeURIComponent(file.drive) + "/view";
+  else assetUrl(file.id).then((url) => { if (url) open.href = url; else open.hidden = true; });
   actions.append(open);
   preview.append(actions);
 }
