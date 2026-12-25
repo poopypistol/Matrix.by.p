@@ -1149,7 +1149,18 @@ button.names-step:hover { color: var(--fg); }
 .board.is-dragging .column { transition: box-shadow .12s; }
 .column .bump-item[draggable="true"] { cursor: grab; }
 .column .bump-item.is-dragging { opacity: .4; }
-.production { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; gap: 10px; }
+.production { gap: 10px; }
+.production > .field-label { font-size: 13px; letter-spacing: .02em; color: var(--fg); }
+.post-details { border-radius: 14px; border: 1px solid var(--line); }
+.post-details > summary { list-style: none; display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; cursor: pointer; border-radius: 14px; }
+.post-details > summary::-webkit-details-marker { display: none; }
+.post-details > summary::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .2s; }
+.post-details[open] > summary::after { transform: rotate(90deg); }
+.post-details > summary:hover { background: var(--hover); }
+.post-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.post-details-title { font-weight: 600; font-size: 14px; }
+.post-details-sum { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-details-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 14px 16px; }
 .prod-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .prod-meta .field { margin: 0; }
 @media (max-width: 680px) { .prod-meta { grid-template-columns: 1fr; } }
@@ -1520,12 +1531,28 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
     <input class="title-input" id="f-title" type="text" placeholder="Post title" aria-label="Post title" autocomplete="off">
     <div class="meta-row">
       <div class="field"><label for="f-client">Client</label><select id="f-client"></select></div>
-      <div class="field"><label for="f-date">Date</label><input id="f-date" type="date"></div>
+      <div class="field"><label for="f-date">Post date</label><input id="f-date" type="date"></div>
       <div class="field"><label for="f-time">Time</label><input id="f-time" type="time"></div>
     </div>
     <div class="dlg-body">
       <section class="template" aria-label="Post template">
+        <div class="field production" id="production">
+          <span class="field-label" id="production-label">Production</span>
+          <div class="prod-meta">
+            <div class="field"><label for="p-date">Shoot or make date</label><input id="p-date" type="date"></div>
+            <div class="field"><label for="p-where">Where</label><input id="p-where" type="text" placeholder="In office, a location…" autocomplete="off"></div>
+            <div class="field"><label for="p-who">Who</label><input id="p-who" type="text" placeholder="Who's shooting or on camera" autocomplete="off"></div>
+          </div>
+          <div class="prod-list" id="prod-list" role="list" aria-labelledby="production-label"></div>
+          <div class="prod-add">
+            <input id="prod-new" type="text" placeholder="Add something you need: product, props, wardrobe…" aria-label="Add a production item" autocomplete="off">
+            <button class="quiet" id="prod-add" type="button">Add</button>
+          </div>
+        </div>
         <div class="deck-from" id="deck-from" hidden></div>
+        <details class="post-details" id="post-details">
+        <summary><span class="post-details-title">Post details</span><span class="post-details-sum" id="post-details-sum"></span></summary>
+        <div class="post-details-body">
         <div class="field">
           <span class="field-label" id="type-label">Type</span>
           <div class="mode-options text-toggle" id="type-pick" role="group" aria-labelledby="type-label">
@@ -1596,19 +1623,8 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
             <a class="quiet link-open" id="open-link" target="_blank" rel="noopener" hidden>Open</a>
           </div>
         </div>
-        <div class="field production" id="production">
-          <span class="field-label" id="production-label">Production</span>
-          <div class="prod-meta">
-            <div class="field"><label for="p-date">Shoot or make date</label><input id="p-date" type="date"></div>
-            <div class="field"><label for="p-where">Where</label><input id="p-where" type="text" placeholder="In office, a location…" autocomplete="off"></div>
-            <div class="field"><label for="p-who">Who</label><input id="p-who" type="text" placeholder="Who's shooting or on camera" autocomplete="off"></div>
-          </div>
-          <div class="prod-list" id="prod-list" role="list" aria-labelledby="production-label"></div>
-          <div class="prod-add">
-            <input id="prod-new" type="text" placeholder="Add something you need: product, props, wardrobe…" aria-label="Add a production item" autocomplete="off">
-            <button class="quiet" id="prod-add" type="button">Add</button>
-          </div>
         </div>
+        </details>
       </section>
       <aside class="notes" id="notes-panel" aria-label="Comments">
         <div class="notes-head"><h2>Comments</h2><button class="notes-close" id="notes-close" type="button" aria-label="Hide comments">&times;</button></div>
@@ -3968,6 +3984,7 @@ function openLinkedPost() {
 }
 /* Scrolls the open post to the part a notification is about and gives it a brief glow. */
 function focusInPost(spot) {
+  if (spot === "options") $("post-details").open = true;
   const target = spot === "comments" ? $("comment-list").lastElementChild || $("comment-list")
     : spot === "options" && !$("copy-options").hidden ? $("copy-options")
     : spot === "actions" || spot === "options" ? $("post-actions") : null;
@@ -4643,6 +4660,7 @@ function pickerOf(post) {
 }
 const needsPick = (post) => hasOptions(post) && !pickOf(post);
 function renderCopyOptions() {
+  renderDetailsSum();
   const box = $("copy-options");
   const options = draft.copyOptions || [];
   const on = options.length > 1;
@@ -4866,7 +4884,7 @@ function renderDeckFrom() {
   open.rel = "noopener";
   head.append(open);
   box.append(head);
-  [["Idea / execution", pulled.idea], ["Why it works", pulled.why], ["Asset copy", pulled.assetCopy]].forEach(([label, text]) => {
+  [["Idea / execution", pulled.idea], ["Why it works", pulled.why], ["Asset copy", pulled.assetCopy], ["Asset assignee", pulled.assignee]].forEach(([label, text]) => {
     if (!text) return;
     box.append(el("p", "deck-from-label", label), el("p", "deck-from-text", text));
   });
@@ -4892,6 +4910,24 @@ function readTemplate() {
   draft.link = $("f-link").value.trim();
   renderLinkOpen();
   readProduction();
+  renderDetailsSum();
+}
+/* The folded "Post details" row says what's in it, so you rarely need to open it. */
+function renderDetailsSum() {
+  if (!draft) return;
+  const parts = [];
+  const names = { ig: "Instagram", tt: "TikTok" };
+  const platforms = (draft.platforms || []).map((id) => names[id]).filter(Boolean);
+  if (platforms.length) parts.push(platforms.join(" + ") + (draft.kind === "story" ? " story" : ""));
+  const files = (draft.assetFiles || []).length;
+  if (files) parts.push(files + (files === 1 ? " file" : " files"));
+  else if (String(draft.asset || "").trim()) parts.push("Asset linked");
+  const options = (draft.copyOptions || []).length;
+  if (options > 1) parts.push(options + " caption options");
+  else if (String(draft.copy || "").trim()) parts.push("Caption");
+  if (String(draft.tags || "").trim()) parts.push("Tags");
+  if (String(draft.link || "").trim()) parts.push("Link");
+  $("post-details-sum").textContent = parts.length ? parts.join(" · ") : "Platform, asset, caption, tags, link";
 }
 
 /* Shows an Open button once the link box has something in it. */
@@ -5443,6 +5479,7 @@ async function changeStage(nextStage, entry, extra = {}, toast) {
   if (["approved_manager", "approved_internal", "client", "approved"].includes(entry.type) && needsPick(draft)) {
     $("form-error").textContent = "Pick one of the caption options first.";
     $("form-error").hidden = false;
+    $("post-details").open = true;
     $("copy-options").scrollIntoView({ block: "center", behavior: "smooth" });
     return;
   }
@@ -5628,6 +5665,8 @@ function openDialog() {
   $("share-post").hidden = !editing;
   $("people-post").hidden = true;
   renderDeckFrom();
+  try { $("post-details").open = localStorage.getItem("declan-details-open") === "1"; } catch (problem) { $("post-details").open = false; }
+  renderDetailsSum();
   renderHold();
   askHold(false);
   $("paste-split").hidden = true;
@@ -5796,6 +5835,7 @@ function closeX(label, onClick) {
 }
 
 function renderAssetPreview() {
+  renderDetailsSum();
   const preview = $("asset-preview");
   const files = (draft && draft.assetFiles) || [];
   const token = {};
@@ -6067,6 +6107,7 @@ function postFileIds(post) {
 
 /* Stories skip the cover (they never show on the grid); copy and tags are optional. */
 function renderKindPick() {
+  renderDetailsSum();
   const story = draft && draft.kind === "story";
   if (draft) renderCopyOptions();
   document.querySelectorAll("[data-kind]").forEach((button) => {
@@ -6391,6 +6432,7 @@ document.querySelectorAll("[data-format]").forEach((button) => button.addEventLi
   updateHint();
 }));
 function renderPlatformPick() {
+  renderDetailsSum();
   const picked = (draft && draft.platforms) || [];
   renderVariantRow();
   renderFormatPick();
@@ -7215,7 +7257,7 @@ const DECK_LABELS = [
 ];
 const DECK_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /* What declan keeps in step with the deck, and what each is called when it changes. */
-const DECK_PARTS = { title: "concept", date: "date", caption: "caption", asset: "asset link", idea: "idea", why: "why it works", assetCopy: "asset copy", refs: "references", props: "props", assignee: "assignee", shoot: "shoot date" };
+const DECK_PARTS = { title: "concept", date: "date", caption: "caption", asset: "asset link", idea: "idea", why: "why it works", assetCopy: "asset copy", refs: "references", props: "props", assignee: "assignee", shoot: "shoot date", where: "where" };
 
 /* Reads a deck the way the team writes them: Brief / Concept, Idea / Execution, Caption… plus the date box (1/4, 1/X). */
 function parseDeck(deck) {
@@ -7278,17 +7320,34 @@ function parseDeck(deck) {
     const idea = tidy(parts.idea);
     const caption = tidy(parts.caption).split("\n").filter(Boolean);
     const assignee = tidy(parts.assignee);
-    const shootMatch = assignee.match(/shoot(?:ing)?\s+(?:on\s+)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
+    const plan = assigneePlan(assignee);
     const props = tidy(parts.props).split(/\s*[,;\n]\s*/).map((item) => item.trim()).filter(Boolean);
     /* An unfilled template slide (no concept, idea still "XX") isn't a post. */
     const blank = !conceptTitle && (!idea || /^x+$/i.test(idea));
     return {
       slide: slide.id, n: slide.n, hidden: Boolean(slide.hidden), blank, dated,
       title: conceptTitle, date, idea: /^x+$/i.test(idea) ? "" : idea, why: tidy(parts.why), assetCopy: tidy(parts.assetCopy),
-      caption, assignee, shoot: shootMatch ? dateOf(Number(shootMatch[1]), Number(shootMatch[2])) : "", asset: asset || (tidy(parts.asset).match(/https?:\/\/\S+/) || [""])[0], refs, props
+      caption, assignee, shoot: plan.date ? dateOf(plan.date[0], plan.date[1]) : "", where: plan.where, who: plan.who, note: plan.note, asset: asset || (tidy(parts.asset).match(/https?:\/\/\S+/) || [""])[0], refs, props
     };
   });
   return { id: deck.id, title, month: deckYear + "-" + String(deckMonth).padStart(2, "0"), platform, items };
+}
+
+/* "Summer to film on 12/23 at bar", "Sonsoles + Summer / Shoot: 1/6 @ Danas", "Sonsoles + emma 1/6":
+   the first date is when it's made, "at"/"@" is where, the names are who. Anything else is a note. */
+function assigneePlan(text) {
+  const plan = { date: null, where: "", who: "", note: "" };
+  const value = String(text || "").trim();
+  if (!value || /^(tbc|tbd|n\/?a|x+)$/i.test(value)) return plan;
+  const day = value.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+  if (day) plan.date = [Number(day[1]), Number(day[2])];
+  const place = value.match(/(?:@|\bat)\s+([^\n,;]+)/i);
+  if (place) plan.where = place[1].replace(/\s*\d{1,2}\s*\/\s*\d{1,2}.*$/, "").trim();
+  const names = value.split(/\n|\bto\b|\b(?:edit|edits|editing|film|filming|shoot|shooting|shot|filmed)\b|\d{1,2}\s*\/\s*\d{1,2}|@|\bat\b|:/i)[0].trim().replace(/[\s,+&-]+$/, "");
+  const looksLikeNames = names && names.split(/\s*(?:\+|&|,|\band\b)\s*/i).every((name) => /^[A-Za-z][A-Za-z'.-]*$/.test(name)) && names.split(/\s+/).length <= 6;
+  if (looksLikeNames) plan.who = names;
+  else if (!day) plan.note = value;
+  return plan;
 }
 
 function deckClientGuess(title) {
@@ -7463,7 +7522,7 @@ async function createFromDeck(item, parsed, clientId, platform) {
     ...deckPostFields(item), client: clientId, time: "", tags: "", link: "", assetFiles: [], coverFile: null,
     platforms: [platform], kind: "post", igFormat: "", stage: "concept", manager: "",
     history: [{ type: "created", by: myId, at, fromDeck: true }], createdBy: myId, comments: [],
-    production: cleanProduction({ date: item.shoot, who: item.assignee, items: item.props.map((text) => ({ id: newId(), text, done: false })) }),
+    production: cleanProduction({ date: item.shoot, where: item.where, who: item.who, items: [...item.props, ...(item.note ? [item.note] : [])].map((text) => ({ id: newId(), text, done: false })) }),
     deckRef: { deck: parsed.id, slide: item.slide, n: item.n, title: parsed.title, pulled: item }
   };
   await db.collection("posts").doc(id).set(post);
@@ -7606,14 +7665,15 @@ async function applyDeckChange(post, item, fields) {
   if (fields.includes("date")) update.date = next.date;
   if (fields.includes("asset")) update.asset = next.asset;
   if (fields.includes("caption")) { update.copy = next.copy; update.copyOptions = next.copyOptions; }
-  if (fields.some((key) => ["props", "assignee", "shoot"].includes(key))) {
+  if (fields.some((key) => ["props", "assignee", "shoot", "where"].includes(key))) {
     const production = copyProduction(post.production);
     if (fields.includes("shoot") && item.shoot) production.date = item.shoot;
-    if (fields.includes("assignee")) production.who = item.assignee;
-    if (fields.includes("props")) {
-      const have = new Set(production.items.map((entry) => entry.text.toLowerCase()));
-      item.props.forEach((text) => { if (!have.has(text.toLowerCase())) production.items.push({ id: newId(), text, done: false, who: "" }); });
-    }
+    if (fields.includes("where") && item.where) production.where = item.where;
+    const planChanged = fields.some((key) => ["assignee", "shoot", "where"].includes(key));
+    if (planChanged && item.who !== undefined) production.who = item.who || "";
+    const have = new Set(production.items.map((entry) => entry.text.toLowerCase()));
+    [...(fields.includes("props") ? item.props : []), ...(planChanged && item.note ? [item.note] : [])]
+      .forEach((text) => { if (!have.has(text.toLowerCase())) production.items.push({ id: newId(), text, done: false, who: "" }); });
     update.production = cleanProduction(production);
   }
   update.deckRef = { ...post.deckRef, n: item.n, pulled: item };
@@ -7670,6 +7730,9 @@ $("deck-cancel").addEventListener("click", () => $("deck-dialog").close());
 $("deck-close").addEventListener("click", () => $("deck-dialog").close());
 
 $("prod-add").addEventListener("click", addProdItem);
+$("post-details").addEventListener("toggle", () => {
+  try { localStorage.setItem("declan-details-open", $("post-details").open ? "1" : "0"); } catch (problem) { /* not kept */ }
+});
 document.querySelectorAll("[data-cal-mode]").forEach((button) => button.addEventListener("click", () => {
   state.calMode = button.dataset.calMode;
   try { localStorage.setItem("declan-cal-mode", state.calMode); } catch (problem) { /* not kept between visits */ }
