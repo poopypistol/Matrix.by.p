@@ -17,3 +17,7 @@ create policy "team reads decks" on public.decks for select to authenticated usi
 drop policy if exists "team writes decks" on public.decks;
 create policy "team writes decks" on public.decks for all to authenticated using (public.is_staff()) with check (public.is_staff());
 grant select, insert, update, delete on public.decks to authenticated;
+
+-- 2.0 stages (1.0's names still allowed so old rows stay valid).
+alter table public.posts drop constraint if exists posts_stage_check;
+alter table public.posts add constraint posts_stage_check check (stage = any (array['concept','review','production','client_review','revisions','approved','posted','draft','internal','ready','client']));
