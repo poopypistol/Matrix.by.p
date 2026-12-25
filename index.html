@@ -1135,6 +1135,75 @@ button.names-step:hover { color: var(--fg); }
   .filter-row .count-btn, .filter-row .text-toggle.mode-options .quiet { padding: 0 10px; gap: 5px; font-size: 13px; }
   .filter-row .count-btn .chip-dot { display: none; }
 }
+
+/* ---------- declan 2.0 ---------- */
+.stage-track { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--lane, var(--hover)); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.stage-track::-webkit-scrollbar { display: none; }
+.stage-step { flex: 1 0 auto; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 6px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.stage-step:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+.stage-step.is-now { background: var(--card, var(--surface)); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 .5px rgba(0, 0, 0, .06); }
+.stage-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stage-step:disabled { cursor: default; }
+.board { grid-template-columns: repeat(7, minmax(200px, 1fr)); }
+.column.drop-target { box-shadow: inset 0 0 0 2px var(--accent); }
+.board.is-dragging .column { transition: box-shadow .12s; }
+.column .bump-item[draggable="true"] { cursor: grab; }
+.column .bump-item.is-dragging { opacity: .4; }
+.production { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; gap: 10px; }
+.prod-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.prod-meta .field { margin: 0; }
+@media (max-width: 680px) { .prod-meta { grid-template-columns: 1fr; } }
+.prod-list { display: flex; flex-direction: column; }
+.prod-item { display: grid; grid-template-columns: auto minmax(0, 1fr) 110px auto; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.prod-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--good); margin: 0; }
+.prod-item input[type="text"] { border: 0; background: none; padding: 6px 4px; min-width: 0; font: inherit; color: inherit; border-radius: 6px; }
+.prod-item input[type="text"]:focus { background: var(--hover); outline: none; }
+.prod-item .prod-who { font-size: 13px; color: var(--muted); }
+.prod-item.is-done .prod-text { text-decoration: line-through; color: var(--muted); }
+.prod-remove { width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.prod-remove:hover { background: var(--hover); color: var(--fg); }
+.prod-add { display: flex; gap: 8px; }
+.prod-add input { flex: 1; min-width: 0; }
+.deck-from { border-radius: 14px; background: var(--lane, var(--hover)); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.deck-from-head { margin-bottom: 4px; }
+.deck-from-link { font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.deck-from-link:hover { text-decoration: underline; }
+.deck-from-label { margin: 6px 0 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.deck-from-text { margin: 0; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
+.deck-from-text a { color: var(--accent); }
+.cal-mode { margin-left: 8px; }
+.filter-row p.count.count { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.prod-day { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.prod-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; border: 0; text-align: left; font: inherit; font-size: 11.5px; padding: 5px 7px; border-radius: 8px; cursor: pointer; background: color-mix(in srgb, var(--chip, var(--accent)) 14%, transparent); color: var(--fg); }
+.prod-chip strong { font-weight: 600; }
+.prod-chip small { font-size: 10.5px; color: var(--muted); }
+.prod-chip small.is-needed { color: #a15c00; }
+.prod-chip small.is-set { color: var(--good); }
+.prod-posts { display: flex; flex-direction: column; gap: 3px; }
+.pipe-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pipe-head h1 { margin: 0; }
+.deck-sources { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.deck-source { display: inline-flex; align-items: center; gap: 4px; padding: 3px 3px 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--chip, var(--accent)) 12%, transparent); font-size: 12.5px; }
+.deck-source-name { color: var(--fg); text-decoration: none; font-weight: 550; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-source-name:hover { text-decoration: underline; }
+.deck-refresh { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
+dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
+#deck-form { display: flex; flex-direction: column; gap: 14px; }
+.deck-meta { grid-template-columns: 1fr auto; }
+.deck-list { display: flex; flex-direction: column; max-height: 52vh; overflow-y: auto; border-top: 1px solid var(--line); }
+.deck-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.deck-row.is-change { cursor: default; }
+.deck-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.deck-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.deck-row-text strong { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-row-text small { color: var(--muted); font-size: 12px; }
+.deck-row.is-done { opacity: .55; }
+.deck-actions { display: flex; gap: 6px; flex: none; align-items: center; }
+.deck-actions button { height: 30px; padding: 0 12px; font-size: 12.5px; }
+.deck-actions small { color: var(--muted); font-size: 12px; }
+.deck-tag { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--hover); color: var(--muted); }
+.deck-tag.is-new { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+.deck-tag.is-changed { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1162,7 +1231,7 @@ button.names-step:hover { color: var(--fg); }
   <button class="settings-btn bell-btn icon-gap" id="bumps" type="button" aria-label="Notifications" title="Notifications" aria-haspopup="true" aria-expanded="false"></button>
   <div class="notif-menu" id="notif-menu" role="menu" hidden>
     <button type="button" role="menuitem" id="menu-notifs"></button>
-    <button type="button" role="menuitem" id="menu-bumps"></button>
+    <button type="button" role="menuitem" id="menu-bumps" hidden></button>
   </div>
   <button class="settings-btn icon-gap" id="settings" type="button" aria-label="Settings" title="Settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1207,6 +1276,10 @@ button.names-step:hover { color: var(--fg); }
           <button class="quiet" type="button" data-platform-view="ig" aria-pressed="true" title="Show or hide Instagram posts. Double-click to show only these.">Instagram</button>
           <button class="quiet" type="button" data-platform-view="tt" aria-pressed="true" title="Show or hide TikTok posts. Double-click to show only these.">TikTok</button>
         </div>
+        <div class="mode-options text-toggle cal-mode" id="cal-mode" role="group" aria-label="Calendar shows">
+          <button class="quiet" type="button" data-cal-mode="posting" aria-pressed="true" title="Posts on the day they go live">Posting</button>
+          <button class="quiet" type="button" data-cal-mode="production" aria-pressed="false" title="Posts on the day they're shot or made, by client">Production</button>
+        </div>
         </div>
         <p class="start-note" id="start-note" hidden>Add your first client, then click any day to add a post.</p>
       </div>
@@ -1236,8 +1309,12 @@ button.names-step:hover { color: var(--fg); }
   </section>
 
   <section class="settings-page notify-page" id="pipe-view" aria-labelledby="pipe-title" hidden>
-    <h1 id="pipe-title">Matrix</h1>
-    <p class="side-note bump-intro">Every post that isn’t approved yet, by step. Shows the clients picked on the left.</p>
+    <div class="pipe-head">
+      <h1 id="pipe-title">Matrix</h1>
+      <button class="quiet" id="import-deck" type="button">Import deck</button>
+    </div>
+    <p class="side-note bump-intro">Every post by stage. Drag a post to move it, or tap a stage on the post. Shows the clients picked on the left.</p>
+    <div class="deck-sources" id="deck-sources" hidden></div>
     <div class="board" id="pipeline-view"></div>
     <div class="hold-list" id="hold-list" hidden></div>
   </section>
@@ -1448,6 +1525,7 @@ button.names-step:hover { color: var(--fg); }
     </div>
     <div class="dlg-body">
       <section class="template" aria-label="Post template">
+        <div class="deck-from" id="deck-from" hidden></div>
         <div class="field">
           <span class="field-label" id="type-label">Type</span>
           <div class="mode-options text-toggle" id="type-pick" role="group" aria-labelledby="type-label">
@@ -1518,6 +1596,19 @@ button.names-step:hover { color: var(--fg); }
             <a class="quiet link-open" id="open-link" target="_blank" rel="noopener" hidden>Open</a>
           </div>
         </div>
+        <div class="field production" id="production">
+          <span class="field-label" id="production-label">Production</span>
+          <div class="prod-meta">
+            <div class="field"><label for="p-date">Shoot or make date</label><input id="p-date" type="date"></div>
+            <div class="field"><label for="p-where">Where</label><input id="p-where" type="text" placeholder="In office, a location…" autocomplete="off"></div>
+            <div class="field"><label for="p-who">Who</label><input id="p-who" type="text" placeholder="Who's shooting or on camera" autocomplete="off"></div>
+          </div>
+          <div class="prod-list" id="prod-list" role="list" aria-labelledby="production-label"></div>
+          <div class="prod-add">
+            <input id="prod-new" type="text" placeholder="Add something you need: product, props, wardrobe…" aria-label="Add a production item" autocomplete="off">
+            <button class="quiet" id="prod-add" type="button">Add</button>
+          </div>
+        </div>
       </section>
       <aside class="notes" id="notes-panel" aria-label="Comments">
         <div class="notes-head"><h2>Comments</h2><button class="notes-close" id="notes-close" type="button" aria-label="Hide comments">&times;</button></div>
@@ -1583,6 +1674,24 @@ button.names-step:hover { color: var(--fg); }
   </form>
 </dialog>
 
+<dialog class="deck-dialog" id="deck-dialog" aria-labelledby="deck-dlg-title">
+  <form id="deck-form" novalidate>
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="deck-dlg-title">Import a deck</h2>
+      <button class="close" id="deck-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="deck-step" id="deck-step-link">
+      <p class="hint">Paste a Google Slides link. declan only reads the deck and never changes it, so nothing clients see is touched.</p>
+      <div class="field"><label for="deck-link">Deck link</label><input id="deck-link" type="url" placeholder="https://docs.google.com/presentation/d/…" autocomplete="off"></div>
+    </div>
+    <div class="deckimp-body" id="deckimp-body"></div>
+    <p class="error" id="deck-error" role="alert" hidden></p>
+    <div class="dlg-foot">
+      <button class="quiet" id="deck-cancel" type="button">Cancel</button>
+      <button class="primary" id="deck-go" type="submit">Read deck</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="small" id="stage-dialog" aria-labelledby="stage-title">
   <form id="stage-form" novalidate>
     <h2 class="dlg-title" id="stage-title">Move back?</h2>
@@ -1958,12 +2067,14 @@ button.names-step:hover { color: var(--fg); }
       row: (d) => strip({
         client_id: d.client, title: d.title, post_date: d.date, post_time: d.time, asset: d.asset,
         copy_text: d.copy, copy_options: d.copyOptions === undefined ? undefined : (d.copyOptions.length ? d.copyOptions : null), tags: d.tags, link: d.link === undefined ? undefined : d.link || null, asset_file: d.assetFiles === undefined ? undefined : (d.assetFiles.length ? d.assetFiles : null), cover_file: d.coverFile, platforms: d.platforms, kind: d.kind, ig_format: d.igFormat, created_by: d.createdBy,
-        stage: d.stage, manager: d.manager, history: d.history, last_bump: d.lastBump
+        stage: d.stage, manager: d.manager, history: d.history, last_bump: d.lastBump,
+        production: d.production, deck_ref: d.deckRef
       }),
       doc: (r) => ({
         client: r.client_id, title: r.title, date: r.post_date, time: r.post_time, asset: r.asset,
         copy: r.copy_text, copyOptions: Array.isArray(r.copy_options) ? r.copy_options : [], tags: r.tags, link: r.link || "", assetFiles: Array.isArray(r.asset_file) ? r.asset_file : r.asset_file ? [r.asset_file] : [], coverFile: r.cover_file || null, platforms: r.platforms || [], kind: r.kind || "post", igFormat: r.ig_format || "", createdBy: r.created_by || undefined,
-        stage: r.stage || "draft", manager: r.manager || "", history: r.history || [], lastBump: r.last_bump || null
+        stage: r.stage || "concept", manager: r.manager || "", history: r.history || [], lastBump: r.last_bump || null,
+        production: r.production || null, deckRef: r.deck_ref || null
       })
     }
   };
@@ -1981,7 +2092,7 @@ button.names-step:hover { color: var(--fg); }
   async function withoutMissingLink(row, run) {
     const result = await run();
     if (!result.error) return result;
-    const missing = ["link", "kind"].find((column) => column in row && new RegExp(column).test(result.error.message || ""));
+    const missing = ["link", "kind", "production", "deck_ref"].find((column) => column in row && new RegExp(column).test(result.error.message || ""));
     if (!missing) return result;
     delete row[missing];
     return withoutMissingLink(row, run);
@@ -2171,6 +2282,12 @@ button.names-step:hover { color: var(--fg); }
   window.__monitor = {
     list: async () => (await monitorCall("/list")).bugs || [],
     resolve: (id, status) => monitorCall("/resolve", { id, status }),
+  };
+  /* Slides decks, read only: declan reads the deck and never changes it. */
+  window.__deck = {
+    read: async (link) => (await driveCall("/deck", { link })).json(),
+    list: async () => check(await sb.from("decks").select("*")),
+    save: async (row) => check(await sb.from("decks").upsert(row)),
   };
   window.__drive = {
     status: async (check) => (await driveCall("/status" + (check ? "?check=1" : ""))).json(),
@@ -2362,7 +2479,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const now = new Date();
 const state = {
-  year: now.getFullYear(), month: now.getMonth(), hidden: new Set(), showStages: { draft: true, internal: true, ready: true, client: true, approved: true }, tab: "needs",
+  year: now.getFullYear(), month: now.getMonth(), hidden: new Set(), showStages: { concept: true, review: true, production: true, client_review: true, revisions: true, approved: true, posted: true }, tab: "needs",
   clients: [], posts: [], deletedPosts: [], loaded: false, readOnly: false, bumpModes: {}, invites: [], access: [], slackOn: false, commentMode: "mine", updatesMode: "quiet", commentSeen: {}, lastClient: "", noLooseEnds: true,
   bumpSchedule: [{ days: 3, time: "10:00" }, { days: 2, time: "10:00" }, { days: 1, time: "10:00" }, { days: 1, time: "15:00" }]
 };
@@ -2420,27 +2537,30 @@ function isComplete(post) {
   return missingFields(post).length === 0;
 }
 
+/* declan 2.0: you move a post through these yourself. No approvals inside declan. */
 const STAGES = [
-  { id: "draft", name: "Drafting", phase: "internal" },
-  { id: "internal", name: "In review", phase: "internal" },
-  { id: "ready", name: "Ready to send", phase: "internal" },
-  { id: "client", name: "Sent to client", phase: "client" },
-  { id: "approved", name: "Approved", phase: "approved" }
+  { id: "concept", name: "Concept" },
+  { id: "review", name: "Internal review" },
+  { id: "production", name: "In production" },
+  { id: "client_review", name: "Client review" },
+  { id: "revisions", name: "Revisions" },
+  { id: "approved", name: "Approved" },
+  { id: "posted", name: "Posted" }
 ];
-/* What people see: three phases. The five steps above stay underneath. */
-const PHASES = [
-  { id: "internal", name: "Internal", start: "draft" },
-  { id: "client", name: "Client", start: "client" },
-  { id: "approved", name: "Approved", start: "approved" }
-];
-const phaseOf = (stage) => (STAGES.find((item) => item.id === stage) || STAGES[0]).phase;
-const phaseIndex = (stage) => PHASES.findIndex((phase) => phase.id === phaseOf(stage));
+/* Posts saved by declan 1.0 land on the nearest new stage. */
+const OLD_STAGES = { draft: "concept", internal: "review", ready: "review", client: "client_review" };
+const PHASES = STAGES.map((stage) => ({ id: stage.id, name: stage.name, start: stage.id }));
+const ALL_STAGES_ON = () => Object.fromEntries(STAGES.map((stage) => [stage.id, true]));
+const stageOf = (post) => {
+  const stage = (post && post.stage) || "concept";
+  return OLD_STAGES[stage] || (STAGES.some((item) => item.id === stage) ? stage : "concept");
+};
+const phaseOf = (stage) => stage;
+const phaseIndex = (stage) => Math.max(0, STAGES.findIndex((item) => item.id === stage));
 const phaseName = (stage) => PHASES[phaseIndex(stage)].name;
-const ALL_STAGES_ON = () => ({ draft: true, internal: true, ready: true, client: true, approved: true });
-const stageOf = (post) => post.stage || "draft";
 const stageIndex = (id) => STAGES.findIndex((stage) => stage.id === id);
 const stageName = (id) => (STAGES.find((stage) => stage.id === id) || STAGES[0]).name;
-const isApproved = (post) => stageOf(post) === "approved";
+const isApproved = (post) => ["approved", "posted"].includes(stageOf(post));
 
 /* A person can have a display name saved on their member row (as "name:…" in roles);
    otherwise the name comes from their email. */
@@ -2494,7 +2614,7 @@ function followUps(latest, changes) {
     out.push({ type: "moved", by: myId, at, to, date, time, oldDate: latest.date, oldTime: latest.time || "" });
   }
   const stage = stageOf(latest);
-  if (stage === "client" || stage === "approved") {
+  if (["client_review", "revisions", "approved", "posted"].includes(stage)) {
     const fields = Object.keys(CONTENT_NAMES).filter((key) => key in changes).map((key) => CONTENT_NAMES[key]);
     if (fields.length) out.push({ type: "edited", by: myId, at, to, fields, stage });
   }
@@ -2513,7 +2633,7 @@ function clearOldDeleted() {
       db.collection("posts").doc(post.id).delete().catch(() => clearing.delete(post.id));
     });
 }
-const NOT_STEPS = ["bump", "moved", "edited", "deleted", "picked", "reassigned", "held", "resumed"];
+const NOT_STEPS = ["bump", "moved", "edited", "deleted", "picked", "reassigned", "held", "resumed", "deck"];
 /* On hold: a pause, not a step. The post keeps its place in the approval chain and comes back to it on resume. */
 function holdEntry(post) {
   const last = [...((post && post.history) || [])].reverse().find((entry) => entry.type === "held" || entry.type === "resumed");
@@ -2547,6 +2667,7 @@ function canApprove() {
 
 /* Who a post is waiting on at its current stage. */
 function waitingOn(post, stage = stageOf(post)) {
+  return [];
   if (stage === "approved") return [];
   if (stage === "internal") return post.manager ? [post.manager] : [];
   const creator = creatorOf(post);
@@ -2864,6 +2985,7 @@ function inBumpGrace(post, time = new Date()) {
 }
 
 function bumpPosts(time = new Date()) {
+  return []; /* 2.0: no bumps; approvals happen outside declan. */
   return state.posts
     .filter((post) => clientById(post.client) && !isApproved(post) && !isHeld(post))
     .filter((post) => {
@@ -2879,6 +3001,7 @@ function bumpPosts(time = new Date()) {
 
 /* The Bumps list: posts waiting on me (or on anyone, for "Whole calendar" clients) coming up and not approved yet, from the first bump time on. */
 function bumpListPosts(time = new Date()) {
+  return []; /* 2.0: no bumps; approvals happen outside declan. */
   return state.posts
     .filter((post) => clientById(post.client) && !isApproved(post) && !isHeld(post))
     .filter((post) => {
@@ -2912,12 +3035,7 @@ function deckSlides() {
   return posts.length ? [{ cover: true, client, month }, ...posts.map((post) => ({ post, client }))] : [];
 }
 function deckStatus(post) {
-  const stage = stageOf(post);
-  if (stage === "approved") return { text: "Approved", ok: true };
-  if (stage === "client") return { text: "With the client" };
-  if (stage === "ready") return { text: "Ready to send" };
-  if (stage === "internal") return { text: "With " + (shortName(post.manager) || "review") };
-  return { text: "Drafting" };
+  return { text: stageName(stageOf(post)), ok: isApproved(post) };
 }
 const PLATFORM_LABEL = { ig: "Instagram", tt: "TikTok" };
 function deckCaption(post) {
@@ -3328,6 +3446,7 @@ function markSeen(post) {
 }
 
 function shortDate(date) {
+  if (!date) return "No date";
   return new Date(date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
@@ -3473,19 +3592,51 @@ function renderBumps() {
 
   const board = $("pipeline-view");
   board.replaceChildren();
-  STAGES.filter((stage) => stage.id !== "approved").forEach((stage) => {
+  const today = dateKey(new Date());
+  const daysTo = (date) => date ? Math.round((new Date(date + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000) : Infinity;
+  STAGES.forEach((stage) => {
     const posts = state.posts
       .filter((post) => clientById(post.client) && isShown(post.client) && stageOf(post) === stage.id && !isHeld(post))
-      .sort((a, b) => a.date.localeCompare(b.date));
+      /* Posted keeps only the last two weeks, so the board doesn't fill up forever. */
+      .filter((post) => stage.id !== "posted" || daysTo(post.date) >= -14)
+      .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
     const column = el("div", "column");
+    column.dataset.stage = stage.id;
     const heading = el("h2", "", stage.name);
     heading.append(el("span", "", String(posts.length)));
     column.append(heading);
     if (!posts.length) column.append(el("p", "empty", "Nothing here."));
     posts.forEach((post) => {
-      const waiting = waitingOn(post).map(objName).join(", ");
-      column.append(noticeItem(post, waiting ? "Waiting on " + waiting : "Needs a manager", due.has(post.id) ? "Bump due" : ""));
+      /* A heads-up when a post looks behind: close to its date and not far enough along. */
+      const days = daysTo(post.date);
+      const index = stageIndex(stage.id);
+      const behind = stage.id === "approved" ? days < 0 : stage.id !== "posted" && (days < 0 || (days <= 3 && index <= stageIndex("production")) || (days <= 1 && index < stageIndex("approved")));
+      const flag = !behind ? "" : stage.id === "approved" ? "Posted yet?" : days < 0 ? "Past its date" : "Behind";
+      const item = noticeItem(post, prodSummary(post) || (post.deckRef ? "From the deck" : "No production details yet"), flag);
+      if (!state.readOnly) {
+        item.draggable = true;
+        item.addEventListener("dragstart", (event) => {
+          event.dataTransfer.setData("text/plain", "stage:" + post.id);
+          event.dataTransfer.effectAllowed = "move";
+          item.classList.add("is-dragging");
+          board.classList.add("is-dragging");
+        });
+        item.addEventListener("dragend", () => { item.classList.remove("is-dragging"); board.classList.remove("is-dragging"); });
+      }
+      column.append(item);
     });
+    if (!state.readOnly) {
+      column.addEventListener("dragover", (event) => { event.preventDefault(); column.classList.add("drop-target"); });
+      column.addEventListener("dragleave", (event) => { if (!column.contains(event.relatedTarget)) column.classList.remove("drop-target"); });
+      column.addEventListener("drop", (event) => {
+        event.preventDefault();
+        column.classList.remove("drop-target");
+        const data = event.dataTransfer.getData("text/plain");
+        if (!data.startsWith("stage:")) return;
+        const post = state.posts.find((item) => item.id === data.slice(6));
+        if (post) moveStage(post, stage.id);
+      });
+    }
     board.append(column);
   });
   /* On hold: out of the way, folded up unless you open it. */
@@ -3892,9 +4043,10 @@ function renderSearch() {
 
 /* The calendar filters group the five stages into three. */
 const FILTER_GROUPS = [
-  { id: "internal", label: "Internal", stages: ["draft", "internal", "ready"] },
-  { id: "client", label: "Client", stages: ["client"] },
-  { id: "approved", label: "Approved", stages: ["approved"] }
+  { id: "concept", label: "Concept", stages: ["concept"] },
+  { id: "internal", label: "Internal", stages: ["review", "production"] },
+  { id: "client", label: "Client", stages: ["client_review", "revisions"] },
+  { id: "approved", label: "Approved", stages: ["approved", "posted"] }
 ];
 
 function renderCount(counts) {
@@ -3939,7 +4091,7 @@ function renderMonth() {
   const agenda = $("agenda");
   grid.replaceChildren();
   agenda.replaceChildren();
-  const counts = { draft: 0, internal: 0, ready: 0, client: 0, approved: 0 };
+  const counts = Object.fromEntries(STAGES.map((stage) => [stage.id, 0]));
   let shownTotal = 0;
 
   for (let cell = 0; cell < cellCount; cell++) {
@@ -3981,7 +4133,24 @@ function renderMonth() {
     }
 
     /* Days from the next or last month show their posts too (a little faded); only this month's count toward the totals and the list. */
-    {
+    if (state.calMode === "production") {
+      if (inMonth) postsOn(key).forEach((post) => { counts[stageOf(post)]++; });
+      const made = productionOn(key).filter((post) => state.showStages[stageOf(post)]);
+      if (inMonth) shownTotal += made.length;
+      if (made.length) {
+        const box = el("div", "prod-day");
+        productionGroups(made).forEach((group) => box.append(prodChip(group, key)));
+        dayCell.append(box);
+        if (inMonth) {
+          const groupEl = el("div");
+          groupEl.append(el("h2", "", date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })));
+          const list = el("div", "list");
+          productionGroups(made).forEach((group) => list.append(prodChip(group, "agenda-" + key)));
+          groupEl.append(list);
+          agenda.append(groupEl);
+        }
+      }
+    } else {
       const dayPosts = postsOn(key);
       if (inMonth) dayPosts.forEach((post) => { counts[stageOf(post)]++; });
       const posts = dayPosts.filter((post) => state.showStages[stageOf(post)]);
@@ -4023,6 +4192,47 @@ function renderMonth() {
   if (!shownTotal) agenda.append(el("p", "empty", state.clients.length
       ? (state.readOnly ? "No posts to show this month." : "No posts this month. Tap a day to add one.")
       : (state.readOnly ? "No clients yet." : "No clients yet. Add one to start a calendar.")));
+  if (!shownTotal && state.calMode === "production" && state.clients.length) agenda.lastChild.textContent = "Nothing shot or made this month yet. Add a shoot date in a post's Production section.";
+  document.querySelectorAll("[data-cal-mode]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.calMode === (state.calMode || "posting"))));
+}
+
+/* ---------- Production calendar: posts on the day they're shot or made, grouped by client ---------- */
+function productionOn(key) {
+  return state.posts.filter((post) => post.production && post.production.date === key && clientById(post.client) && isShown(post.client) && !isHeld(post) && onPlatform(post));
+}
+function productionGroups(posts) {
+  const groups = new Map();
+  posts.forEach((post) => {
+    if (!groups.has(post.client)) groups.set(post.client, []);
+    groups.get(post.client).push(post);
+  });
+  return [...groups.entries()].map(([client, list]) => ({ client: clientById(client), posts: list.sort((a, b) => (a.date || "").localeCompare(b.date || "")) }));
+}
+function prodChip(group, key) {
+  const wrap = el("div", "prod-group");
+  const items = group.posts.flatMap((post) => (post.production.items || []));
+  const left = items.filter((item) => !item.done).length;
+  const chip = el("button", "prod-chip");
+  chip.type = "button";
+  chip.style.setProperty("--chip", colorHex(group.client.color));
+  const count = group.posts.length + (group.posts.length === 1 ? " post" : " posts");
+  chip.append(el("strong", "", group.client.name + " · " + count));
+  if (items.length) chip.append(el("small", left ? "is-needed" : "is-set", left ? left + (left === 1 ? " item" : " items") + " still needed" : "All set"));
+  const openKey = "prod:" + key + ":" + group.client.id;
+  const open = expandedDays.has(openKey);
+  chip.setAttribute("aria-expanded", String(open));
+  chip.title = group.posts.map((post) => post.title).join("\n");
+  chip.addEventListener("click", () => {
+    if (open) expandedDays.delete(openKey); else expandedDays.add(openKey);
+    renderMonth();
+  });
+  wrap.append(chip);
+  if (open) {
+    const list = el("div", "prod-posts");
+    group.posts.forEach((post) => list.append(postCard(post)));
+    wrap.append(list);
+  }
+  return wrap;
 }
 
 function render() {
@@ -4337,6 +4547,8 @@ function historyText(entry) {
       return (entry.onBehalf ? who + " marked it approved by " + displayName(entry.onBehalf) : who + " approved internally") + (entry.fields && entry.fields.length ? ", with edits to the " + listText(entry.fields) : "");
     case "approved_manager": return who + " approved" + (entry.fields && entry.fields.length ? " with edits to the " + listText(entry.fields) + "," : "") + " and sent to " + objName((entry.to || [])[0]) + " for final approval";
     case "changes": return who + (entry.fields && entry.fields.length ? " edited the " + listText(entry.fields) + " and sent it back" : " requested changes") + note;
+    case "stage": return who + " moved it to " + stageName(entry.stage);
+    case "deck": return who + " updated it from the deck" + (entry.fields && entry.fields.length ? " (" + listText(entry.fields) + ")" : "");
     case "held": return who + " put it on hold" + (entry.reason ? ": " + entry.reason : "");
     case "resumed": return who + " took it off hold";
     case "picked": return entry.option ? who + " picked caption option " + entry.option : who + " removed the picked caption option";
@@ -4438,7 +4650,7 @@ function renderCopyOptions() {
   $("f-copy").hidden = on;
   box.hidden = !on;
   /* Options are offered while drafting; once it's in review the reviewer picks, and after that the caption is settled. */
-  const drafting = !editing || stageOf(editing) === "draft";
+  const drafting = true;
   $("add-option").hidden = state.readOnly || story || isDifferent() || options.length >= MAX_OPTIONS || !drafting;
   $("add-option").textContent = on ? "+ Add another option" : "+ Add option";
   box.replaceChildren();
@@ -4457,13 +4669,13 @@ function renderCopyOptions() {
       head.append(tag);
     }
     head.append(el("span", "spacer"));
-    if (!state.readOnly && stage !== "draft" && !chosen) {
+    if (!state.readOnly && !chosen) {
       const pick = el("button", "quiet pick-option", picked ? "Use this one instead" : "Pick this one");
       pick.type = "button";
       pick.addEventListener("click", () => pickOption(index));
       head.append(pick);
     }
-    if (!state.readOnly && stage === "draft" && !picked) {
+    if (!state.readOnly && !picked) {
       const remove = el("button", "remove-option", "×");
       remove.type = "button";
       remove.setAttribute("aria-label", "Remove option " + (index + 1));
@@ -4557,12 +4769,129 @@ function pickNotes() {
   return draft && draft.pickedOption ? [{ type: "picked", by: myId, at: Date.now(), option: Math.max(draft.pickedOption, 0), to: [] }] : [];
 }
 
+/* ---------- Production: when it's shot or made, where, who, and what's needed ---------- */
+function copyProduction(production) {
+  const source = production || {};
+  return { date: source.date || "", where: source.where || "", who: source.who || "", items: (source.items || []).map((item) => ({ ...item })) };
+}
+/* Nothing filled in saves as nothing, so empty posts don't look like they have production. */
+function cleanProduction(production) {
+  if (!production) return null;
+  const items = (production.items || []).filter((item) => String(item.text || "").trim()).map((item) => ({ id: item.id || newId(), text: String(item.text).trim(), done: Boolean(item.done), who: String(item.who || "").trim() }));
+  const clean = { date: production.date || "", where: String(production.where || "").trim(), who: String(production.who || "").trim(), items };
+  return clean.date || clean.where || clean.who || items.length ? clean : null;
+}
+function readProduction() {
+  if (!draft) return;
+  if (!draft.production) draft.production = copyProduction(null);
+  draft.production.date = $("p-date").value;
+  draft.production.where = $("p-where").value;
+  draft.production.who = $("p-who").value;
+}
+function renderProduction() {
+  if (!draft.production) draft.production = copyProduction(null);
+  const production = draft.production;
+  $("p-date").value = production.date || "";
+  $("p-where").value = production.where || "";
+  $("p-who").value = production.who || "";
+  renderProdList();
+}
+function renderProdList() {
+  const list = $("prod-list");
+  list.replaceChildren();
+  draft.production.items.forEach((item) => {
+    const row = el("div", "prod-item" + (item.done ? " is-done" : ""));
+    row.setAttribute("role", "listitem");
+    const check = el("input");
+    check.type = "checkbox";
+    check.checked = Boolean(item.done);
+    check.setAttribute("aria-label", "Ready: " + item.text);
+    check.addEventListener("change", () => { item.done = check.checked; row.classList.toggle("is-done", item.done); updateHint(); });
+    const text = el("input", "prod-text");
+    text.type = "text";
+    text.value = item.text;
+    text.setAttribute("aria-label", "Item");
+    text.addEventListener("input", () => { item.text = text.value; });
+    const who = el("input", "prod-who");
+    who.type = "text";
+    who.value = item.who || "";
+    who.placeholder = "Who";
+    who.setAttribute("aria-label", "Who's getting " + item.text);
+    who.addEventListener("input", () => { item.who = who.value; });
+    const remove = el("button", "prod-remove", "×");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove " + item.text);
+    remove.addEventListener("click", () => {
+      draft.production.items = draft.production.items.filter((other) => other !== item);
+      renderProdList();
+    });
+    row.append(check, text, who, remove);
+    list.append(row);
+  });
+}
+function addProdItem() {
+  const field = $("prod-new");
+  const text = field.value.trim();
+  if (!text) { field.focus(); return; }
+  /* A pasted list (one per line) becomes one item per line. */
+  text.split(/\s*[;\n]\s*/).filter(Boolean).forEach((part) => draft.production.items.push({ id: newId(), text: part, done: false, who: "" }));
+  field.value = "";
+  renderProdList();
+  field.focus();
+}
+/* How a post's production stands, in a few words. */
+function prodSummary(post) {
+  const production = post.production;
+  if (!production) return "";
+  const items = production.items || [];
+  const left = items.filter((item) => !item.done).length;
+  const parts = [];
+  if (production.date) parts.push("Shoot " + shortDate(production.date));
+  if (items.length) parts.push(left ? left + " of " + items.length + " still needed" : "All set");
+  return parts.join(" · ");
+}
+
+/* Posts made from a deck show the deck's thinking (read-only: it's edited in the deck). */
+function renderDeckFrom() {
+  const box = $("deck-from");
+  box.replaceChildren();
+  const ref = editing && editing.deckRef;
+  box.hidden = !ref;
+  if (!ref) return;
+  const pulled = ref.pulled || {};
+  const head = el("div", "deck-from-head");
+  const open = el("a", "deck-from-link", (ref.title || "Deck") + " · slide " + ref.n);
+  open.href = "https://docs.google.com/presentation/d/" + ref.deck + "/edit#slide=id." + ref.slide;
+  open.target = "_blank";
+  open.rel = "noopener";
+  head.append(open);
+  box.append(head);
+  [["Idea / execution", pulled.idea], ["Why it works", pulled.why], ["Asset copy", pulled.assetCopy]].forEach(([label, text]) => {
+    if (!text) return;
+    box.append(el("p", "deck-from-label", label), el("p", "deck-from-text", text));
+  });
+  if ((pulled.refs || []).length) {
+    box.append(el("p", "deck-from-label", "References"));
+    const links = el("p", "deck-from-text");
+    pulled.refs.forEach((url, index) => {
+      const link = el("a", "", "Reference" + (pulled.refs.length > 1 ? " " + (index + 1) : ""));
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      if (index) links.append(" · ");
+      links.append(link);
+    });
+    box.append(links);
+  }
+}
+
 function readTemplate() {
   draft.asset = $("f-asset").value;
   draft.copy = $("f-copy").value;
   draft.tags = $("f-tags").value;
   draft.link = $("f-link").value.trim();
   renderLinkOpen();
+  readProduction();
 }
 
 /* Shows an Open button once the link box has something in it. */
@@ -4580,20 +4909,7 @@ function renderLinkOpen() {
 
 function updateHint() {
   readTemplate();
-  const hint = $("hint");
-  const missing = draftMissing();
-  const stage = editing ? stageOf(editing) : "draft";
-  if (!missing.length) {
-    hint.replaceChildren(stage === "draft" ? el("strong", "", "Everything is filled in. ") : "", stage === "draft" ? "Send it to a manager when it's ready." : "");
-  } else {
-    /* Only what every post needs moves it back to drafting; Training Wheels extras just ask. */
-    const movesBack = stage !== "draft" && draftMissing(false).length > 0;
-    const naOk = missing.some((field) => /tags|link/i.test(field)) ? " (n/a is fine)" : "";
-    hint.replaceChildren(
-      el("strong", "", "Still needed: " + missing.join(", ") + naOk + "."),
-      stage === "draft" ? " Fill these in to send it to a manager." : movesBack ? " Saving now will move this post back to drafting." : " Fill these in before it moves on."
-    );
-  }
+  $("hint").replaceChildren();
   renderActions();
 }
 
@@ -4601,56 +4917,66 @@ function renderTracker() {
   const tracker = $("tracker");
   if (!draft) return;
   tracker.replaceChildren();
-  const stage = editing ? stageOf(editing) : "draft";
-  const line = el("div", "names-line");
-  line.setAttribute("aria-label", "Who this post goes through");
-  routeSteps(stage).forEach((step, index) => {
-    if (index) line.append(el("span", "names-arrow", "→"));
-    const name = step.key === "client" ? "Client" : step.email ? displayName(step.email) : "Pick a reviewer";
-    /* While drafting, the reviewer is picked right here. */
-    if (step.key === "reviewer" && stage === "draft" && !state.readOnly) {
-      const chip = el("span", "names-pick" + (step.state === "next" ? " is-next" : ""));
-      const select = el("select", "names-select");
-      select.id = "manager-pick";
-      select.setAttribute("aria-label", "Who reviews it");
-      reviewers(editing).forEach((person) => {
-        const option = el("option", "", displayName(person.email));
-        option.value = person.email;
-        select.append(option);
-      });
-      if (step.email) select.value = step.email;
-      draftReviewer = select.value;
-      select.addEventListener("change", () => {
-        draftReviewer = select.value;
-        draft.manager = select.value;
-        pickedReviewer.set(draft.id, select.value);
-        renderActions();
-      });
-      chip.append(el("span", "names-name", select.value ? displayName(select.value) : name), el("span", "names-chev", "⌄"), select);
-      line.append(chip);
-      return;
-    }
-    const canBack = step.state === "done" && editing && !state.readOnly && step.key !== "client";
-    const item = el(canBack ? "button" : "span", "names-step" + (step.state ? " is-" + step.state : ""));
-    if (canBack) {
-      item.type = "button";
-      item.title = "Move this post back to " + name;
-      item.addEventListener("click", () => {
-        pendingBack = step.back;
-        pendingBackTo = step.key === "creator" ? "" : step.email;
-        $("stage-title").textContent = "Move this post back to " + name + "?";
-        $("stage-dialog").showModal();
-      });
-    }
-    if (step.state === "now") {
-      item.setAttribute("aria-current", "step");
-      item.append(el("i", "names-dot"));
-    }
-    item.append(el("span", "names-name", name));
-    line.append(item);
+  const current = editing ? stageOf(editing) : stageOf(draft);
+  const track = el("div", "stage-track");
+  track.setAttribute("role", "radiogroup");
+  track.setAttribute("aria-label", "Stage");
+  STAGES.forEach((stage) => {
+    const step = el("button", "stage-step" + (stage.id === current ? " is-now" : ""), stage.name);
+    step.type = "button";
+    step.setAttribute("role", "radio");
+    step.setAttribute("aria-checked", String(stage.id === current));
+    step.dataset.stage = stage.id;
+    step.disabled = state.readOnly;
+    step.addEventListener("click", () => setStage(stage.id));
+    track.append(step);
   });
-  const changesAsked = editing && stageOf(editing) === "draft" && (lastStep(editing) || {}).type === "changes";
-  tracker.append(line, el("p", "phase-status" + (changesAsked ? " is-changes" : ""), statusText(editing)));
+  tracker.append(track);
+}
+
+/* Tapping a stage on an open post moves it right away (Undo in the toast). On a new post it's saved with the post. */
+async function setStage(id) {
+  if (state.readOnly || !draft) return;
+  if (!editing) { draft.stage = id; renderTracker(); return; }
+  const post = state.posts.find((item) => item.id === editing.id);
+  if (!post || stageOf(post) === id) return;
+  if (await moveStage(post, id)) {
+    editing.stage = id;
+    editing.history = post.history;
+    draft.stage = id;
+    renderTracker();
+  }
+}
+
+/* Moves a post to a stage from the post or by dragging it on the Matrix. */
+async function moveStage(post, id) {
+  const from = stageOf(post);
+  if (from === id) return false;
+  const entry = { type: "stage", from, stage: id, by: myId, at: Date.now() };
+  const history = [...(post.history || []), entry];
+  try {
+    await db.collection("posts").doc(post.id).update({ stage: id, history });
+  } catch (failure) {
+    showToast(saveProblem(failure));
+    return false;
+  }
+  post.stage = id;
+  post.history = history;
+  render();
+  showToast("Moved to " + stageName(id), async () => {
+    const now = state.posts.find((item) => item.id === post.id);
+    if (!now || stageOf(now) !== id) { showToast("It's been moved again since, so this can't be undone."); return; }
+    const back = (now.history || []).filter((item) => item !== entry && !(item.type === "stage" && item.at === entry.at));
+    try {
+      await db.collection("posts").doc(post.id).update({ stage: from, history: back });
+      now.stage = from;
+      now.history = back;
+      if (editing && editing.id === post.id) { editing.stage = from; draft.stage = from; renderTracker(); }
+      render();
+      showToast("Undone");
+    } catch (failure) { showToast("That didn't undo. Move it back by hand."); }
+  });
+  return true;
 }
 
 /* One plain sentence: where this post is inside its phase. */
@@ -5024,148 +5350,14 @@ function renderActions() {
   requestAnimationFrame(fitSelects);
   const box = $("post-actions");
   box.replaceChildren();
-  box.hidden = state.readOnly;
-  if (state.readOnly) return;
-  const stage = editing ? stageOf(editing) : "draft";
-  const button = (label, primary, handler) => {
-    const item = el("button", primary ? "primary" : "quiet", label);
-    item.type = "button";
-    item.addEventListener("click", handler);
-    return item;
-  };
-  if (stage === "draft") {
-    renderTracker();
-    const to = draftReviewer;
-    const send = button(to ? "Send to " + shortName(to) : "Send for review", true, () => {
-      const who = draftReviewer;
-      if (!who) return;
-      pickedReviewer.set(draft.id, who);
-      changeStage("internal", { type: "sent", to: [who] }, { manager: who });
-    });
-    send.id = "send-review";
-    send.disabled = draftMissing().length > 0 || !to;
-    box.append(send);
-  } else if (stage === "internal") {
-    const others = reviewers(editing).filter((person) => person.email !== editing.manager);
-    if (false && passOpen && others.length) {
-      const pick = el("select");
-      pick.setAttribute("aria-label", "Choose the new reviewer");
-      others.forEach((person) => {
-        const option = el("option", "", displayName(person.email));
-        option.value = person.email;
-        pick.append(option);
-      });
-      box.append(
-        pick,
-        button("Pass", true, () => {
-          passOpen = false;
-          changeStage("internal", { type: "sent", to: [pick.value], passed: true }, { manager: pick.value }, "Passed to " + objName(pick.value));
-        }),
-        button("Cancel", false, () => { passOpen = false; renderActions(); })
-      );
-      box.hidden = false;
-      return;
-    }
-    const final = finalApprover();
-    /* Sending back: the footer becomes one note line, right where you're looking. */
-    if (editing.manager === myId && noteMode) {
-      const edits = reviewEdits();
-      const to = creatorOf(editing);
-      const field = el("input", "note-line");
-      field.type = "text";
-      field.id = "note-line";
-      field.placeholder = edits.length ? "Note for " + shortName(to) + " (optional)" : "What should " + shortName(to) + " change?";
-      field.setAttribute("aria-label", field.placeholder);
-      field.value = noteDraft;
-      const sendBack = button(edits.length ? "Send edits back to " + shortName(to) : "Send back to " + shortName(to), true, () => {
-        const note = field.value.trim();
-        if (!reviewEdits().length && !note) { field.focus(); return; }
-        noteMode = false;
-        noteDraft = "";
-        const now = reviewEdits();
-        changeStage("draft", { type: "changes", note, to: [to], ...(now.length ? { fields: now, before: beforeValues(now) } : {}) }, {},
-          "Sent back to " + displayName(to) + (now.length ? " with your edits" : ""));
-      });
-      sendBack.id = "send-back";
-      sendBack.disabled = !edits.length && !noteDraft.trim();
-      field.addEventListener("input", () => { noteDraft = field.value; sendBack.disabled = !reviewEdits().length && !field.value.trim(); });
-      field.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendBack.click(); } if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); noteMode = false; renderActions(); } });
-      const cancel = button("Cancel", false, () => { noteMode = false; renderActions(); });
-      cancel.classList.add("note-cancel");
-      box.append(field, cancel, sendBack);
-      box.classList.add("is-noting");
-      requestAnimationFrame(() => field.focus());
-      box.hidden = false;
-      $("save-post").hidden = true;
-      return;
-    }
-    if (editing.manager === myId) {
-      /* A manager's approval goes on to final approval; final approval makes it ready to send. */
-      const onward = final && final !== myId && final !== creatorOf(editing);
-      /* If the reviewer changed anything themselves, the two buttons say so: approve with the edits, or send them back. */
-      const approve = button("Approve", true, () => {
-        const edits = reviewEdits();
-        const tail = edits.length ? " with your edits" : "";
-        const extra = edits.length ? { fields: edits, before: beforeValues(edits) } : {};
-        onward
-          ? changeStage("internal", { type: "approved_manager", to: [final], ...extra }, { manager: final }, "Approved" + tail + ", sent to " + displayName(final))
-          : changeStage("ready", { type: "approved_internal", to: [creatorOf(editing)], ...extra }, {}, "Approved" + tail);
-      });
-      approve.classList.add("review-approve");
-      /* Edited it yourself: send it straight back, the edits say what changed. Nothing edited: say what needs to change. */
-      const back = button("Send back", false, () => { noteMode = true; renderActions(); });
-      back.classList.add("review-back");
-      box.append(approve, back);
-      refreshReviewLabels();
-    }
-    const more = [];
-    if (final && editing.manager === final && myId !== final) {
-      more.push(["Mark approved by " + displayName(final), () => changeStage("ready", { type: "approved_internal", to: [creatorOf(editing)], onBehalf: final }, {}, "Marked approved by " + displayName(final))]);
-    }
-    if (more.length) {
-      const menu = el("details", "more-menu");
-      const summary = el("summary", "", "⋯");
-      summary.setAttribute("aria-label", "More actions");
-      const items = el("div", "more-items");
-      more.forEach(([label, run]) => items.append(button(label, false, () => { menu.open = false; run(); })));
-      menu.append(summary, items);
-      box.append(menu);
-    }
-  } else if (stage === "ready") {
-    box.append(button("Sent to client", true, () => changeStage("client", { type: "client", to: [] })));
-  } else if (stage === "client") {
-    box.append(button("Client approved", true, () => {
-      changeStage("approved", { type: "approved", to: waitingOn(editing) });
-    }));
-  }
-
-  if (editing && isHeld(editing)) {
-    /* Paused: no next step and no bumps until someone resumes it. */
-    box.replaceChildren();
-  } else if (editing && stage !== "approved") {
-    const targets = waitingOn(editing).filter((email) => email !== myId);
-    if (targets.length) {
-      const wait = bumpWait(editing);
-      const minutes = Math.ceil(wait / 60000);
-      const label = wait > 0 ? "Bump again in " + (minutes >= 60 ? Math.floor(minutes / 60) + "h " : "") + (minutes % 60) + "m" : "Bump";
-      const bump = button(label, false, () => openNote("bump"));
-      bump.classList.add("bump-action");
-      bump.disabled = wait > 0;
-      if (editing.lastBump) bump.title = "Last bumped by " + displayName(editing.lastBump.by) + " " + stampText(editing.lastBump.at);
-      box.append(bump);
-    }
-  }
   box.classList.remove("is-noting");
-  box.hidden = !box.children.length;
-  /* A reviewer's footer is just the two choices; anyone else keeps Save. */
-  $("save-post").hidden = !!box.querySelector(".review-approve");
-  requestAnimationFrame(refreshDiffs);
-  /* One main button at a time: when there's a next step it leads, and saving steps back. */
+  box.hidden = true;
   const save = $("save-post");
-  save.textContent = stage === "draft" ? "Save draft" : "Save";
-  const leads = !!box.querySelector(".primary");
-  save.classList.toggle("primary", !leads);
-  save.classList.toggle("quiet", leads);
+  save.hidden = false;
+  save.textContent = "Save";
+  save.classList.add("primary");
+  save.classList.remove("quiet");
+  renderTracker();
 }
 
 function openNote(kind) {
@@ -5193,7 +5385,8 @@ function postFields() {
     coverFile: draft.coverFile || null,
     platforms: draft.platforms || [],
     kind: draft.kind || "post",
-    igFormat: draft.igFormat || ""
+    igFormat: draft.igFormat || "",
+    production: cleanProduction(draft.production)
   };
 }
 
@@ -5368,7 +5561,7 @@ function postSnapshot() {
     value("f-tags"), value("f-link"), value("comment-input"), draft.platforms || [], draft.kind || "post",
     draft.variant || "same", draft.versions ? draft.versions[draft.activeVersion === "ig" ? "tt" : "ig"] : null,
     (draft.assetFiles || []).map((file) => file.id), draft.coverFile ? draft.coverFile.id : null,
-    draft.copyOptions || [], draft.igFormat || ""
+    draft.copyOptions || [], draft.igFormat || "", (readProduction(), JSON.stringify(cleanProduction(draft.production)))
   ]);
 }
 function askDiscard(show) {
@@ -5403,6 +5596,7 @@ function openDialog() {
   $("f-copy").value = draft.copy || "";
   $("f-tags").value = draft.tags || "";
   $("f-link").value = draft.link || "";
+  renderProduction();
   renderLinkOpen();
   $("comment-input").value = "";
   $("form-error").hidden = true;
@@ -5432,7 +5626,8 @@ function openDialog() {
   $("comment-input").hidden = state.readOnly;
   $("add-comment").hidden = state.readOnly;
   $("share-post").hidden = !editing;
-  $("people-post").hidden = state.readOnly || !editing;
+  $("people-post").hidden = true;
+  renderDeckFrom();
   renderHold();
   askHold(false);
   $("paste-split").hidden = true;
@@ -5466,7 +5661,7 @@ function openPost(post) {
   }
   editing = { ...post, comments: [...(post.comments || [])] };
   clashWarned = "";
-  draft = { ...editing, comments: [...editing.comments], assetFiles: [...(editing.assetFiles || [])] };
+  draft = { ...editing, comments: [...editing.comments], assetFiles: [...(editing.assetFiles || [])], production: copyProduction(editing.production) };
   openDialog();
 }
 
@@ -5480,7 +5675,7 @@ function openNewPost(date) {
   draft = {
     id: newId(), client: shownClients.length === 1 ? shownClients[0].id : clientById(state.lastClient) ? state.lastClient : "", title: "",
     date: date || fallback, time: "09:00", kind: "post", platforms: platformsInView(), asset: "", copy: "", tags: "", link: "", assetFiles: [], comments: [],
-    stage: "draft", manager: "", history: []
+    stage: "concept", manager: "", history: [], production: copyProduction(null)
   };
   openDialog();
 }
@@ -6710,10 +6905,11 @@ async function savePost(event) {
     coverFile: draft.coverFile || null,
     platforms: draft.platforms || [],
     kind: draft.kind || "post",
-    igFormat: draft.igFormat || ""
+    igFormat: draft.igFormat || "",
+    production: cleanProduction(draft.production)
   };
   const error = $("form-error");
-  const pastReview = editing && ["ready", "client", "approved"].includes(stageOf(editing));
+  const pastReview = editing && ["client_review", "approved", "posted"].includes(stageOf(editing));
   const problem = !fields.title ? "Add a title to save this post."
     : !fields.client ? "Choose a client to save this post."
     : !fields.date ? "Choose a date to save this post."
@@ -6740,7 +6936,7 @@ async function savePost(event) {
     if (db) {
       const ref = db.collection("posts").doc(draft.id);
       if (isNew) {
-        await ref.set({ ...fields, comments: draft.comments, createdBy: myId, stage: "draft", history: [{ type: "created", by: myId, at: Date.now() }] });
+        await ref.set({ ...fields, comments: draft.comments, createdBy: myId, stage: stageOf(draft), history: [{ type: "created", by: myId, at: Date.now() }] });
       } else {
         const latest = state.posts.find((post) => post.id === editing.id) || editing;
         const changes = changedFields(fields);
@@ -6756,16 +6952,11 @@ async function savePost(event) {
         }
         if (fields.comments) changes.comments = fields.comments;
         const notes = [...pickNotes(), ...followUps(latest, changes)];
-        if (stageOf(latest) !== "draft" && !isComplete({ ...latest, ...changes })) {
-          changes.stage = "draft";
-          notes.push({ type: "auto", by: myId, at: Date.now(), to: followersOf(latest) });
-          fields.stage = "draft";
-        }
         if (notes.length) changes.history = [...(latest.history || []), ...notes];
         if (Object.keys(changes).length) await ref.update(changes);
       }
     } else if (isNew) {
-      state.posts.push({ id: draft.id, ...fields, comments: draft.comments, createdBy: myId, stage: "draft", history: [{ type: "created", by: myId, at: Date.now() }] });
+      state.posts.push({ id: draft.id, ...fields, comments: draft.comments, createdBy: myId, stage: stageOf(draft), history: [{ type: "created", by: myId, at: Date.now() }] });
     } else {
       Object.assign(state.posts.find((post) => post.id === draft.id), fields);
     }
@@ -6785,7 +6976,7 @@ async function savePost(event) {
   state.month = month - 1;
   closePost();
   render();
-  showToast(fields.stage === "draft" && !isNew ? "Saved and moved back to Draft" : "Post saved");
+  showToast("Post saved");
 }
 
 /* Moves a post to a new day after it's dragged on the calendar. */
@@ -7011,6 +7202,481 @@ $("today").addEventListener("click", () => {
 });
 $("new-post").addEventListener("click", () => openNewPost());
 $("add-option").addEventListener("click", addOption);
+/* ---------- Decks: make posts from a Slides deck, and catch up when the deck changes ---------- */
+const DECK_LABELS = [
+  ["title", /^\s*brief\s*\/\s*concept\s*:?/i],
+  ["idea", /^\s*idea\s*\/\s*execution\s*:?/i],
+  ["why", /^\s*why\s+it\s+works\s*:?/i],
+  ["assetCopy", /^\s*asset\s+copy\s*:?/i],
+  ["caption", /^\s*caption\s*:?/i],
+  ["assignee", /^\s*asset\s+assignee\s*:?/i],
+  ["asset", /^\s*asset\s+linked(\s+here)?\s*:?/i],
+  ["props", /^\s*props\s*:?/i]
+];
+const DECK_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/* What declan keeps in step with the deck, and what each is called when it changes. */
+const DECK_PARTS = { title: "concept", date: "date", caption: "caption", asset: "asset link", idea: "idea", why: "why it works", assetCopy: "asset copy", refs: "references", props: "props", assignee: "assignee", shoot: "shoot date" };
+
+/* Reads a deck the way the team writes them: Brief / Concept, Idea / Execution, Caption… plus the date box (1/4, 1/X). */
+function parseDeck(deck) {
+  const title = deck.title || "";
+  const monthMatch = title.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})/i);
+  const now = new Date();
+  const deckMonth = monthMatch ? DECK_MONTHS.indexOf(monthMatch[1].toLowerCase()) + 1 : now.getMonth() + 1;
+  const deckYear = monthMatch ? Number(monthMatch[2]) : now.getFullYear();
+  const lower = title.toLowerCase();
+  const platform = /tik\s*tok|\btt\b/.test(lower) ? "tt" : /instagram|\big\b/.test(lower) ? "ig" : "";
+  const dateOf = (month, day) => {
+    let year = deckYear;
+    if (month - deckMonth > 6) year--;
+    if (deckMonth - month > 6) year++;
+    const test = new Date(year, month - 1, day);
+    return test.getMonth() === month - 1 ? year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") : "";
+  };
+  const items = (deck.slides || []).map((slide) => {
+    const parts = { title: "", idea: "", why: "", assetCopy: "", caption: "", assignee: "", asset: "", props: "" };
+    const refs = [];
+    let asset = "";
+    let date = "";
+    let dated = false;
+    (slide.boxes || []).forEach((box) => {
+      const text = String(box.text || "");
+      const day = text.match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2}|x+)\s*$/i);
+      if (day) {
+        dated = true;
+        if (!/x/i.test(day[2])) date = dateOf(Number(day[1]), Number(day[2]));
+        return;
+      }
+      let section = "";
+      let offset = 0;
+      const lineSections = [];
+      text.split("\n").forEach((line) => {
+        const label = DECK_LABELS.find(([, pattern]) => pattern.test(line));
+        let content = line;
+        if (label) {
+          section = label[0];
+          content = line.replace(label[1], "");
+        } else if (section === "title" && parts.title.trim()) {
+          /* Lines under the concept with no label of their own are part of the idea. */
+          parts.idea += (parts.idea ? "\n" : "") + line;
+          lineSections.push([offset, offset + line.length + 1, "idea"]);
+          offset += line.length + 1;
+          return;
+        }
+        if (section) parts[section] += (parts[section] ? "\n" : "") + content;
+        lineSections.push([offset, offset + line.length + 1, section]);
+        offset += line.length + 1;
+      });
+      (box.links || []).forEach((link) => {
+        const where = lineSections.find(([start, end]) => link.start >= start && link.start < end);
+        if (where && where[2] === "asset") asset = asset || link.url;
+        else if (link.url && !refs.includes(link.url)) refs.push(link.url);
+      });
+    });
+    const tidy = (value) => String(value || "").split("\n").map((line) => line.trim()).filter(Boolean).join("\n");
+    const conceptTitle = tidy(parts.title).split("\n")[0] || "";
+    const idea = tidy(parts.idea);
+    const caption = tidy(parts.caption).split("\n").filter(Boolean);
+    const assignee = tidy(parts.assignee);
+    const shootMatch = assignee.match(/shoot(?:ing)?\s+(?:on\s+)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
+    const props = tidy(parts.props).split(/\s*[,;\n]\s*/).map((item) => item.trim()).filter(Boolean);
+    /* An unfilled template slide (no concept, idea still "XX") isn't a post. */
+    const blank = !conceptTitle && (!idea || /^x+$/i.test(idea));
+    return {
+      slide: slide.id, n: slide.n, hidden: Boolean(slide.hidden), blank, dated,
+      title: conceptTitle, date, idea: /^x+$/i.test(idea) ? "" : idea, why: tidy(parts.why), assetCopy: tidy(parts.assetCopy),
+      caption, assignee, shoot: shootMatch ? dateOf(Number(shootMatch[1]), Number(shootMatch[2])) : "", asset: asset || (tidy(parts.asset).match(/https?:\/\/\S+/) || [""])[0], refs, props
+    };
+  });
+  return { id: deck.id, title, month: deckYear + "-" + String(deckMonth).padStart(2, "0"), platform, items };
+}
+
+function deckClientGuess(title) {
+  const squash = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const name = squash(title);
+  return state.clients.filter((client) => squash(client.name) && name.includes(squash(client.name)))
+    .sort((a, b) => squash(b.name).length - squash(a.name).length)[0] || null;
+}
+
+let deckRun = null;
+function deckPostsFor(deckId) {
+  return state.posts.filter((post) => post.deckRef && post.deckRef.deck === deckId);
+}
+function openDeckDialog(link) {
+  deckRun = null;
+  $("deck-dlg-title").textContent = "Import a deck";
+  $("deck-step-link").hidden = false;
+  $("deck-link").value = link || "";
+  $("deckimp-body").replaceChildren();
+  $("deck-error").hidden = true;
+  $("deck-go").hidden = false;
+  $("deck-go").disabled = false;
+  $("deck-go").textContent = "Read deck";
+  $("deck-cancel").textContent = "Cancel";
+  $("deck-dialog").showModal();
+  if (link) readDeck();
+  else $("deck-link").focus();
+}
+function deckError(text) {
+  $("deck-error").textContent = text;
+  $("deck-error").hidden = !text;
+}
+async function readDeck() {
+  const link = $("deck-link").value.trim();
+  if (!link) { deckError("Paste the deck's link first."); $("deck-link").focus(); return; }
+  if (!window.__deck) { deckError("Decks need the declan server, which isn't reachable right now."); return; }
+  deckError("");
+  const go = $("deck-go");
+  go.disabled = true;
+  go.textContent = "Reading…";
+  try {
+    const raw = await window.__deck.read(link);
+    const parsed = parseDeck(raw);
+    let saved = null;
+    try { saved = (await window.__deck.list()).find((row) => row.id === parsed.id) || null; } catch (problem) { saved = null; }
+    deckRun = { parsed, saved, skipped: new Set(((saved && saved.snapshot) || {}).skipped || []) };
+    go.disabled = false;
+    if (deckPostsFor(parsed.id).length) showDeckRefresh();
+    else showDeckImport();
+    return;
+  } catch (problem) {
+    const text = String((problem && problem.message) || problem);
+    deckError(/40[34]/.test(text) ? "declan can't open that deck. Check the link, and that the Google account connected to declan can view it."
+      : /slides api|has not been used|disabled/i.test(text) ? "Google Slides reading isn't switched on for declan's Google project yet."
+      : /presentation|slides link/i.test(text) ? "That doesn't look like a Google Slides link." : "Couldn't read the deck: " + text);
+  }
+  go.disabled = false;
+  go.textContent = "Read deck";
+}
+
+function showDeckImport() {
+  const { parsed, saved } = deckRun;
+  const body = $("deckimp-body");
+  body.replaceChildren();
+  $("deck-step-link").hidden = true;
+  $("deck-dlg-title").textContent = parsed.title || "Import a deck";
+  const row = el("div", "meta-row deck-meta");
+  const clientField = el("div", "field");
+  const clientLabel = el("label", "", "Client");
+  clientLabel.htmlFor = "deck-client";
+  const clientPick = el("select");
+  clientPick.id = "deck-client";
+  const none = el("option", "", "Choose a client");
+  none.value = "";
+  clientPick.append(none);
+  state.clients.forEach((client) => {
+    const option = el("option", "", client.name);
+    option.value = client.id;
+    clientPick.append(option);
+  });
+  const guess = (saved && clientById(saved.client_id)) || deckClientGuess(parsed.title);
+  clientPick.value = guess ? guess.id : "";
+  clientField.append(clientLabel, clientPick);
+  const platformField = el("div", "field");
+  platformField.append(el("span", "field-label", "Platform"));
+  const toggle = el("div", "mode-options text-toggle");
+  let platform = (saved && saved.platform) || parsed.platform || "";
+  const paint = () => toggle.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.platform === platform)));
+  [["ig", "Instagram"], ["tt", "TikTok"]].forEach(([id, name]) => {
+    const button = el("button", "quiet", name);
+    button.type = "button";
+    button.dataset.platform = id;
+    button.addEventListener("click", () => { platform = id; paint(); });
+    toggle.append(button);
+  });
+  paint();
+  platformField.append(toggle);
+  row.append(clientField, platformField);
+  body.append(row);
+
+  const usable = parsed.items.filter((item) => !item.hidden && !item.blank);
+  const hiddenCount = parsed.items.filter((item) => item.hidden).length;
+  const blankCount = parsed.items.filter((item) => !item.hidden && item.blank).length;
+  const skippedText = [hiddenCount ? hiddenCount + " hidden" : "", blankCount ? blankCount + " empty" : ""].filter(Boolean).join(" and ");
+  body.append(el("p", "hint", usable.length + (usable.length === 1 ? " concept" : " concepts") + " found" + (skippedText ? ". Skipped " + skippedText + (hiddenCount + blankCount === 1 ? " slide." : " slides.") : ".")));
+  const list = el("div", "deck-list");
+  const picks = new Map();
+  usable.forEach((item) => {
+    const line = el("label", "deck-row");
+    const check = el("input");
+    check.type = "checkbox";
+    check.checked = true;
+    picks.set(item, check);
+    const text = el("span", "deck-row-text");
+    text.append(el("strong", "", item.title || "Untitled concept"));
+    const bits = [item.date ? shortDate(item.date) : "No date yet"];
+    if (item.caption.length) bits.push(item.caption.length > 1 ? item.caption.length + " caption options" : "Caption");
+    if (item.props.length) bits.push(item.props.length + (item.props.length === 1 ? " prop" : " props"));
+    if (item.shoot) bits.push("Shoot " + shortDate(item.shoot));
+    text.append(el("small", "", "Slide " + item.n + " · " + bits.join(" · ")));
+    line.append(check, text);
+    list.append(line);
+  });
+  body.append(list);
+  const go = $("deck-go");
+  const count = () => [...picks.values()].filter((check) => check.checked).length;
+  const label = () => { const n = count(); go.textContent = n ? "Add " + n + (n === 1 ? " post" : " posts") : "Add posts"; };
+  list.addEventListener("change", label);
+  label();
+  deckRun.commit = async () => {
+    if (!clientPick.value) { deckError("Choose which client this deck is for."); clientPick.focus(); return; }
+    if (!platform) { deckError("Choose Instagram or TikTok."); return; }
+    const chosen = usable.filter((item) => picks.get(item).checked);
+    if (!chosen.length) { deckError("Pick at least one concept."); return; }
+    deckError("");
+    go.disabled = true;
+    go.textContent = "Adding…";
+    let made = 0;
+    try {
+      for (const item of chosen) {
+        await createFromDeck(item, parsed, clientPick.value, platform);
+        made++;
+      }
+      const skippedIds = usable.filter((item) => !picks.get(item).checked).map((item) => item.slide);
+      await saveDeckSource(parsed, clientPick.value, platform, skippedIds);
+    } catch (problem) {
+      deckError(saveProblem(problem) + (made ? " (" + made + " added before it stopped.)" : ""));
+      go.disabled = false;
+      label();
+      render();
+      return;
+    }
+    $("deck-dialog").close();
+    state.hidden.delete(clientPick.value);
+    revealPlatforms([platform]);
+    render();
+    showToast(made + (made === 1 ? " post" : " posts") + " added from the deck");
+  };
+}
+
+function deckPostFields(item) {
+  const options = item.caption || [];
+  return {
+    title: item.title || "Untitled concept", date: item.date || "", asset: item.asset || "",
+    copy: options.length === 1 ? options[0] : "", copyOptions: options.length > 1 ? [...options] : []
+  };
+}
+async function createFromDeck(item, parsed, clientId, platform) {
+  const id = newId();
+  const at = Date.now();
+  const post = {
+    ...deckPostFields(item), client: clientId, time: "", tags: "", link: "", assetFiles: [], coverFile: null,
+    platforms: [platform], kind: "post", igFormat: "", stage: "concept", manager: "",
+    history: [{ type: "created", by: myId, at, fromDeck: true }], createdBy: myId, comments: [],
+    production: cleanProduction({ date: item.shoot, who: item.assignee, items: item.props.map((text) => ({ id: newId(), text, done: false })) }),
+    deckRef: { deck: parsed.id, slide: item.slide, n: item.n, title: parsed.title, pulled: item }
+  };
+  await db.collection("posts").doc(id).set(post);
+  if (!state.posts.some((existing) => existing.id === id)) state.posts.push({ id, ...post });
+}
+async function saveDeckSource(parsed, clientId, platform, skippedIds) {
+  const previous = (deckRun.saved && deckRun.saved.snapshot) || {};
+  const skipped = [...new Set([...(previous.skipped || []), ...skippedIds])];
+  const row = { id: parsed.id, client_id: clientId, platform, title: parsed.title, month: parsed.month, snapshot: { skipped }, pulled_at: new Date().toISOString() };
+  try {
+    await window.__deck.save(row);
+    deckRun.saved = row;
+    loadDeckSources();
+  } catch (problem) { console.warn("Couldn't remember the deck", problem); }
+}
+
+/* What changed in the deck since declan last read it. */
+function deckChanges() {
+  const { parsed, skipped } = deckRun;
+  const posts = deckPostsFor(parsed.id).filter((post) => !isDeleted(post));
+  const bySlide = new Map(posts.map((post) => [post.deckRef.slide, post]));
+  const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+  const changes = [];
+  parsed.items.forEach((item) => {
+    const post = bySlide.get(item.slide);
+    if (item.hidden || item.blank) {
+      if (post && !post.deckRef.kept) changes.push({ kind: item.hidden ? "hidden" : "emptied", post, item });
+      return;
+    }
+    if (!post) {
+      if (!skipped.has(item.slide)) changes.push({ kind: "new", item });
+      return;
+    }
+    const pulled = post.deckRef.pulled || {};
+    const fields = Object.keys(DECK_PARTS).filter((key) => !same(item[key], pulled[key]));
+    if (fields.length) changes.push({ kind: "changed", post, item, fields });
+  });
+  posts.forEach((post) => {
+    if (!parsed.items.some((item) => item.slide === post.deckRef.slide) && !post.deckRef.kept) changes.push({ kind: "removed", post });
+  });
+  return changes;
+}
+function isDeleted(post) {
+  return (post.history || []).some((entry) => entry.type === "deleted");
+}
+
+function showDeckRefresh() {
+  const { parsed } = deckRun;
+  $("deck-step-link").hidden = true;
+  $("deck-dlg-title").textContent = "Refresh from deck";
+  const body = $("deckimp-body");
+  body.replaceChildren();
+  const changes = deckChanges();
+  const posts = deckPostsFor(parsed.id).filter((post) => !isDeleted(post));
+  const clientId = (deckRun.saved && deckRun.saved.client_id) || (posts[0] && posts[0].client) || "";
+  const platform = (deckRun.saved && deckRun.saved.platform) || (posts[0] && (posts[0].platforms || [])[0]) || parsed.platform || "tt";
+  body.append(el("p", "hint", (parsed.title || "This deck") + " · " + (changes.length ? changes.length + (changes.length === 1 ? " change" : " changes") : "Everything matches the deck")));
+  const list = el("div", "deck-list");
+  const tags = { new: "New", changed: "Changed", hidden: "Hidden", emptied: "Emptied", removed: "Removed" };
+  changes.forEach((change) => {
+    const row = el("div", "deck-row is-change");
+    row.append(el("span", "deck-tag is-" + change.kind, tags[change.kind]));
+    const text = el("span", "deck-row-text");
+    const name = change.kind === "new" ? change.item.title || "Untitled concept" : change.post.title;
+    text.append(el("strong", "", name));
+    const detail = change.kind === "new" ? "Slide " + change.item.n + (change.item.date ? " · " + shortDate(change.item.date) : "")
+      : change.kind === "changed" ? listText(change.fields.map((key) => DECK_PARTS[key]))
+      : change.kind === "hidden" ? "Hidden in the deck" : change.kind === "emptied" ? "The slide was cleared" : "No longer in the deck";
+    text.append(el("small", "", detail));
+    const actions = el("span", "deck-actions");
+    const act = (label, primary, run) => {
+      const button = el("button", primary ? "primary" : "quiet", label);
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        actions.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+        try {
+          const done = await run(button);
+          if (done === false) { actions.querySelectorAll("button").forEach((item) => { item.disabled = false; }); return; }
+          row.classList.add("is-done");
+          actions.replaceChildren(el("small", "", done || "Done"));
+        } catch (problem) {
+          actions.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+          deckError(saveProblem(problem));
+        }
+        render();
+      });
+      return button;
+    };
+    if (change.kind === "new") {
+      actions.append(act("Add", true, async () => { await createFromDeck(change.item, parsed, clientId, platform); return "Added"; }),
+        act("Skip", false, async () => { deckRun.skipped.add(change.item.slide); await saveDeckSource(parsed, clientId, platform, [change.item.slide]); return "Skipped"; }));
+    } else if (change.kind === "changed") {
+      actions.append(act("Update", true, async () => { await applyDeckChange(change.post, change.item, change.fields); return "Updated"; }),
+        act("Skip", false, async () => { await keepDeckVersion(change.post, change.item); return "Skipped"; }));
+    } else {
+      actions.append(act("Remove", false, async (button) => {
+        if (button.textContent === "Remove") { button.textContent = "Remove post?"; return false; }
+        await removeDeckPost(change.post);
+        return "Removed";
+      }), act("Keep", true, async () => {
+        await db.collection("posts").doc(change.post.id).update({ deckRef: { ...change.post.deckRef, kept: true } });
+        change.post.deckRef = { ...change.post.deckRef, kept: true };
+        return "Kept";
+      }));
+    }
+    row.append(text, actions);
+    list.append(row);
+  });
+  body.append(list);
+  const go = $("deck-go");
+  const updatable = changes.filter((change) => change.kind === "changed" || change.kind === "new");
+  go.hidden = updatable.length < 2;
+  go.textContent = "Update all";
+  $("deck-cancel").textContent = "Done";
+  deckRun.commit = async () => {
+    go.disabled = true;
+    try {
+      for (const change of updatable) {
+        if (change.kind === "changed") await applyDeckChange(change.post, change.item, change.fields);
+        else await createFromDeck(change.item, parsed, clientId, platform);
+      }
+      await saveDeckSource(parsed, clientId, platform, []);
+    } catch (problem) {
+      deckError(saveProblem(problem));
+      go.disabled = false;
+      return;
+    }
+    go.disabled = false;
+    render();
+    showDeckRefresh();
+  };
+  if (!changes.length) saveDeckSource(parsed, clientId, platform, []);
+}
+
+/* Takes the deck's new version. The deck owns the concept text; stage, notes and production you added stay yours. */
+async function applyDeckChange(post, item, fields) {
+  const next = deckPostFields(item);
+  const update = {};
+  if (fields.includes("title")) update.title = next.title;
+  if (fields.includes("date")) update.date = next.date;
+  if (fields.includes("asset")) update.asset = next.asset;
+  if (fields.includes("caption")) { update.copy = next.copy; update.copyOptions = next.copyOptions; }
+  if (fields.some((key) => ["props", "assignee", "shoot"].includes(key))) {
+    const production = copyProduction(post.production);
+    if (fields.includes("shoot") && item.shoot) production.date = item.shoot;
+    if (fields.includes("assignee")) production.who = item.assignee;
+    if (fields.includes("props")) {
+      const have = new Set(production.items.map((entry) => entry.text.toLowerCase()));
+      item.props.forEach((text) => { if (!have.has(text.toLowerCase())) production.items.push({ id: newId(), text, done: false, who: "" }); });
+    }
+    update.production = cleanProduction(production);
+  }
+  update.deckRef = { ...post.deckRef, n: item.n, pulled: item };
+  update.history = [...(post.history || []), { type: "deck", by: myId, at: Date.now(), fields: fields.map((key) => DECK_PARTS[key]) }];
+  await db.collection("posts").doc(post.id).update(update);
+  Object.assign(post, update);
+}
+async function keepDeckVersion(post, item) {
+  const deckRef = { ...post.deckRef, n: item.n, pulled: item };
+  await db.collection("posts").doc(post.id).update({ deckRef });
+  post.deckRef = deckRef;
+}
+async function removeDeckPost(post) {
+  await db.collection("posts").doc(post.id).delete();
+  purgeUnused(postFileIds(post), [post.id]);
+  state.posts = state.posts.filter((item) => item.id !== post.id);
+}
+
+/* The decks declan has read, on the Matrix, each with a Refresh. */
+async function loadDeckSources() {
+  if (!window.__deck || state.readOnly) return;
+  try { state.decks = await window.__deck.list(); } catch (problem) { state.decks = []; }
+  renderDeckSources();
+}
+function renderDeckSources() {
+  const box = $("deck-sources");
+  box.replaceChildren();
+  const decks = (state.decks || []).filter((deck) => !deck.client_id || isShown(deck.client_id))
+    .sort((a, b) => String(b.month || "").localeCompare(String(a.month || "")));
+  box.hidden = !decks.length;
+  decks.slice(0, 8).forEach((deck) => {
+    const chip = el("div", "deck-source");
+    const client = clientById(deck.client_id);
+    if (client) chip.style.setProperty("--chip", colorHex(client.color));
+    const name = el("a", "deck-source-name", deck.title || "Deck");
+    name.href = "https://docs.google.com/presentation/d/" + deck.id + "/edit";
+    name.target = "_blank";
+    name.rel = "noopener";
+    const refresh = el("button", "quiet deck-refresh", "Refresh");
+    refresh.type = "button";
+    refresh.setAttribute("aria-label", "Refresh from " + (deck.title || "the deck"));
+    refresh.addEventListener("click", () => openDeckDialog("https://docs.google.com/presentation/d/" + deck.id + "/edit"));
+    chip.append(name, refresh);
+    box.append(chip);
+  });
+}
+$("import-deck").addEventListener("click", () => openDeckDialog(""));
+$("deck-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (deckRun && deckRun.commit) deckRun.commit();
+  else readDeck();
+});
+$("deck-cancel").addEventListener("click", () => $("deck-dialog").close());
+$("deck-close").addEventListener("click", () => $("deck-dialog").close());
+
+$("prod-add").addEventListener("click", addProdItem);
+document.querySelectorAll("[data-cal-mode]").forEach((button) => button.addEventListener("click", () => {
+  state.calMode = button.dataset.calMode;
+  try { localStorage.setItem("declan-cal-mode", state.calMode); } catch (problem) { /* not kept between visits */ }
+  renderMonth();
+}));
+try { state.calMode = localStorage.getItem("declan-cal-mode") || "posting"; } catch (problem) { state.calMode = "posting"; }
+$("prod-new").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addProdItem(); } });
 /* Picking a client on a new post becomes the default for the next one. */
 $("f-client").addEventListener("change", () => {
   if (editing || !$("f-client").value) return;
@@ -7116,6 +7782,7 @@ let viewHistoryReady = false;
 function showView(view, fromHistory) {
   const changed = view !== currentView;
   currentView = view;
+  if (view === "pipeline" && changed) loadDeckSources();
   /* The feed opens on the client you're working with: the one you're showing alone on the calendar,
      else the last client you made a post for, else the first. */
   if ((view === "feed" || view === "deck") && state.clients.length) {

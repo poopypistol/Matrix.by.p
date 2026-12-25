@@ -456,6 +456,49 @@ Deno.serve(watched("google-drive", async (request) => {
       return json({ sent });
     } catch (problem) { return json({ error: String((problem as Error).message || problem) }, 500); }
   }
+  // A Slides deck, read only: each slide's text boxes with their links, and whether the slide is hidden.
+  // declan never writes to the deck.
+  if (path.startsWith("/deck")) {
+    try {
+      const { link } = await request.json();
+      const text = String(link || "").trim();
+      const id = (text.match(/\/presentation\/d\/([\w-]+)/) || [])[1] || (/^[\w-]{25,}$/.test(text) ? text : "");
+      if (!id) return json({ error: "That doesn't look like a Google Slides link" }, 400);
+      const { token } = await accessToken();
+      const fields = "title,slides(objectId,slideProperties(isSkipped),pageElements)";
+      const deck = await (await google(token, "https://slides.googleapis.com/v1/presentations/" + id + "?fields=" + encodeURIComponent(fields))).json();
+      const boxOf = (elements: any[]) => {
+        let all = "";
+        const links: { start: number; end: number; url: string }[] = [];
+        for (const part of elements || []) {
+          const run = part.textRun;
+          if (!run) continue;
+          const content = String(run.content || "");
+          const url = run.style?.link?.url;
+          if (url) links.push({ start: all.length, end: all.length + content.length, url });
+          all += content;
+        }
+        return { text: all, links };
+      };
+      const slides = (deck.slides || []).map((slide: any, index: number) => {
+        const boxes: any[] = [];
+        const walk = (items: any[]) => {
+          for (const item of items || []) {
+            if (item.elementGroup) walk(item.elementGroup.children);
+            if (item.shape?.text) boxes.push(boxOf(item.shape.text.textElements));
+            if (item.table) for (const row of item.table.tableRows || []) for (const cell of row.tableCells || []) if (cell.text) boxes.push(boxOf(cell.text.textElements));
+          }
+        };
+        walk(slide.pageElements);
+        return { id: slide.objectId, n: index + 1, hidden: Boolean(slide.slideProperties?.isSkipped), boxes: boxes.filter((box) => box.text.trim()) };
+      });
+      return json({ id, title: deck.title || "", slides });
+    } catch (problem) {
+      const message = String((problem as Error).message || problem);
+      // No access, a wrong link, or Slides not switched on: the person's to fix, not a declan bug.
+      return json({ error: message }, /Google 4\d\d/.test(message) ? 400 : 500);
+    }
+  }
   // Removed from a post: into Drive's trash, which empties itself after 30 days.
   if (path.startsWith("/trash")) {
     try {

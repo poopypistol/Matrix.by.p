@@ -213,9 +213,13 @@ function displayName(email: string) {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+// declan 2.0 stages: moved by hand, approvals happen outside declan, so nobody is waited on or bumped.
+const V2_STAGES = new Set(["concept", "review", "production", "client_review", "revisions", "approved", "posted"]);
+
 // Who a post is waiting on, the same way the site works it out.
 function waitingOn(post: any, adminEmail: string, finalEmail = "") {
   const stage = stageOf(post);
+  if (V2_STAGES.has(stage)) return [];
   if (stage === "approved") return [];
   if (stage === "internal") return post.manager ? [post.manager] : [];
   const creator = post.created_by || adminEmail;
@@ -450,7 +454,7 @@ Deno.serve(watched("send-notification", async (request) => {
       // Deleted or on hold: no bumps.
       const deleted = (post.history || []).some((entry: any) => entry.type === "deleted")
         || [...(post.history || [])].reverse().find((entry: any) => entry.type === "held" || entry.type === "resumed")?.type === "held";
-      if (!deleted && settled && post.post_date && stageOf(post) !== "approved" && mode !== "off" && (waiting.includes(email) || mode === "all")) {
+      if (!deleted && settled && post.post_date && !V2_STAGES.has(stageOf(post)) && mode !== "off" && (waiting.includes(email) || mode === "all")) {
         const [year, month, day] = post.post_date.split("-").map(Number);
         const passed = schedule.map((slot: any) => {
           const [hour, minute] = slot.time.split(":").map(Number);
