@@ -2396,7 +2396,8 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
   const pushToggle = document.getElementById("push-toggle");
   const pushTest = document.getElementById("push-test");
   const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const registration = pushSupported ? navigator.serviceWorker.register("/sw.js") : null;
+  /* Some browsers (like the one built into the Claude app) can't start the notification worker. That's not a declan bug: push just isn't available there. */
+  const registration = pushSupported ? navigator.serviceWorker.register("/sw.js").catch(() => null) : null;
   if (pushSupported) {
     navigator.serviceWorker.addEventListener("message", (event) => {
       if (event.data && event.data.openUrl) location.href = event.data.openUrl;
@@ -2417,6 +2418,11 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
       return;
     }
     const worker = await registration;
+    if (!worker) {
+      pushStatus.textContent = "Notifications can't start in this browser. Try Chrome or Safari, or the declan app on your Home Screen.";
+      pushToggle.hidden = true;
+      return;
+    }
     const subscription = await worker.pushManager.getSubscription();
     pushOn.setAttribute("aria-pressed", String(Boolean(subscription)));
     pushOff.setAttribute("aria-pressed", String(!subscription));
@@ -2455,7 +2461,7 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
   pushOff.addEventListener("click", async () => {
     try {
       const worker = await registration;
-      const subscription = await worker.pushManager.getSubscription();
+      const subscription = worker && await worker.pushManager.getSubscription();
       if (subscription) {
         check(await sb.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint));
         await subscription.unsubscribe();
