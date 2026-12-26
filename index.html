@@ -1137,13 +1137,6 @@ button.names-step:hover { color: var(--fg); }
 }
 
 /* ---------- declan 2.0 ---------- */
-.stage-track { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--lane, var(--hover)); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-.stage-track::-webkit-scrollbar { display: none; }
-.stage-step { flex: 1 0 auto; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 6px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
-.stage-step:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
-.stage-step.is-now { background: var(--card, var(--surface)); color: var(--accent); font-weight: 650; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 .5px rgba(0, 0, 0, .06); }
-.stage-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.stage-step:disabled { cursor: default; }
 .board { grid-template-columns: repeat(7, minmax(200px, 1fr)); }
 .column.drop-target { box-shadow: inset 0 0 0 2px var(--accent); }
 .board.is-dragging .column { transition: box-shadow .12s; }
@@ -1182,6 +1175,30 @@ button.names-step:hover { color: var(--fg); }
 .deck-from-label { margin: 6px 0 0; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .deck-from-text { margin: 0; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
 .deck-from-text a { color: var(--accent); }
+.tracker:has(.timeline) { flex: 1; }
+.timeline { position: relative; display: flex; width: 100%; max-width: 640px; padding-top: 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.timeline::before, .timeline-fill { content: ""; position: absolute; top: 10px; left: calc(50% / var(--stages)); height: 2px; border-radius: 2px; pointer-events: none; }
+.timeline::before { right: calc(50% / var(--stages)); background: var(--line); }
+.timeline-fill { width: calc((100% - 100% / var(--stages)) * var(--at, 0) / (var(--stages) - 1)); background: var(--good); transition: width .25s ease; }
+.timeline.is-dragging .timeline-fill { transition: none; }
+.tl-node { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 2px 2px; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; border-radius: 8px; }
+.timeline:not(.is-dragging) .tl-node:hover .tl-dot { border-color: var(--good); }
+.tl-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tl-node:disabled { cursor: default; }
+.timeline.is-dragging, .timeline.is-dragging .tl-node { cursor: grabbing; }
+.tl-dot { position: relative; z-index: 1; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--card, var(--surface)); border: 2px solid var(--line); box-sizing: border-box; transition: width .15s, height .15s, margin .15s, background .15s, border-color .15s; }
+.tl-node.is-done .tl-dot { background: var(--good); border-color: var(--good); }
+.tl-node.is-now .tl-dot { width: 16px; height: 16px; margin-top: 2px; background: var(--good); border-color: var(--good); animation: tl-pulse 2s ease-out infinite; }
+@keyframes tl-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 50%, transparent); }
+  70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--good) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .tl-node.is-now .tl-dot { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 22%, transparent); } }
+.tl-label { font-size: 11.5px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.tl-node.is-done .tl-label { color: var(--fg); }
+.tl-node.is-now .tl-label { color: var(--fg); font-weight: 650; }
+@media (max-width: 560px) { .tl-label { font-size: 10.5px; } .tl-node:not(.is-now) .tl-label { opacity: .8; } }
 .cal-mode { margin-left: 8px; }
 .filter-row p.count.count { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .prod-day { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
@@ -1236,7 +1253,7 @@ dialog.deck-dialog { width: min(620px, calc(100vw - 32px)); }
   <div class="notif-menu cal-menu" id="cal-menu" role="menu" hidden>
     <button type="button" role="menuitem" id="menu-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span class="menu-label">Calendar<small>Every client, month by month</small></span></button>
     <button type="button" role="menuitem" id="menu-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg><span class="menu-label">Feed<small>Cover images, one client at a time</small></span></button>
-    <button type="button" role="menuitem" id="menu-deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20h8"/></svg><span class="menu-label">Deck<small>Each client's month as slides</small></span></button>
+    <button type="button" role="menuitem" id="menu-deck" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20h8"/></svg><span class="menu-label">Deck<small>Each client's month as slides</small></span></button>
   </div>
   <button class="settings-btn" id="pipe-btn" type="button" aria-label="Matrix" title="Matrix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 4.5v15M15 4.5v15"/></svg></button>
   <button class="settings-btn bell-btn icon-gap" id="bumps" type="button" aria-label="Notifications" title="Notifications" aria-haspopup="true" aria-expanded="false"></button>
@@ -4955,25 +4972,86 @@ function updateHint() {
   renderActions();
 }
 
+/* The stage timeline: a dot per stage, the current one green and gently pulsing.
+   Tap a stage, drag the dot along the line, or use the arrow keys. */
 function renderTracker() {
   const tracker = $("tracker");
   if (!draft) return;
   tracker.replaceChildren();
-  const current = editing ? stageOf(editing) : stageOf(draft);
-  const track = el("div", "stage-track");
-  track.setAttribute("role", "radiogroup");
-  track.setAttribute("aria-label", "Stage");
-  STAGES.forEach((stage) => {
-    const step = el("button", "stage-step" + (stage.id === current ? " is-now" : ""), stage.name);
-    step.type = "button";
-    step.setAttribute("role", "radio");
-    step.setAttribute("aria-checked", String(stage.id === current));
-    step.dataset.stage = stage.id;
-    step.disabled = state.readOnly;
-    step.addEventListener("click", () => setStage(stage.id));
-    track.append(step);
+  const current = stageIndex(editing ? stageOf(editing) : stageOf(draft));
+  const line = el("div", "timeline");
+  line.setAttribute("role", "radiogroup");
+  line.setAttribute("aria-label", "Stage");
+  line.style.setProperty("--stages", STAGES.length);
+  const fill = el("span", "timeline-fill");
+  fill.setAttribute("aria-hidden", "true");
+  line.append(fill);
+  const nodes = STAGES.map((stage, index) => {
+    const node = el("button", "tl-node");
+    node.type = "button";
+    node.setAttribute("role", "radio");
+    node.dataset.stage = stage.id;
+    node.disabled = state.readOnly;
+    node.append(el("span", "tl-dot"), el("span", "tl-label", stage.name));
+    /* Keyboard and screen readers: Enter/Space picks it (pointer taps go through the drag handling below). */
+    node.addEventListener("click", (event) => { if (event.detail === 0) setStage(stage.id); });
+    node.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const next = Math.min(STAGES.length - 1, Math.max(0, index + step));
+      setStage(STAGES[next].id).then(() => { const again = $("tracker").querySelectorAll(".tl-node")[next]; if (again) again.focus(); });
+    });
+    line.append(node);
+    return node;
   });
-  tracker.append(track);
+  const show = (at) => {
+    nodes.forEach((node, index) => {
+      node.classList.toggle("is-done", index < at);
+      node.classList.toggle("is-now", index === at);
+      node.setAttribute("aria-checked", String(index === at));
+      node.tabIndex = index === at ? 0 : -1;
+    });
+    fill.style.setProperty("--at", at);
+  };
+  show(current);
+  if (!state.readOnly) {
+    const nearest = (x) => {
+      let best = 0;
+      let gap = Infinity;
+      nodes.forEach((node, index) => {
+        const box = node.querySelector(".tl-dot").getBoundingClientRect();
+        const distance = Math.abs(box.left + box.width / 2 - x);
+        if (distance < gap) { gap = distance; best = index; }
+      });
+      return best;
+    };
+    let dragging = null;
+    line.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      dragging = { start: current, at: nearest(event.clientX) };
+      line.setPointerCapture(event.pointerId);
+      line.classList.add("is-dragging");
+      show(dragging.at);
+    });
+    line.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const at = nearest(event.clientX);
+      if (at !== dragging.at) { dragging.at = at; show(at); }
+    });
+    const finish = (event, cancel) => {
+      if (!dragging) return;
+      const { at, start } = dragging;
+      dragging = null;
+      line.classList.remove("is-dragging");
+      try { line.releasePointerCapture(event.pointerId); } catch (problem) { /* already released */ }
+      if (cancel || at === start) { show(start); return; }
+      setStage(STAGES[at].id).then(() => { if (stageIndex(editing ? stageOf(editing) : stageOf(draft)) !== at) show(start); });
+    };
+    line.addEventListener("pointerup", (event) => finish(event, false));
+    line.addEventListener("pointercancel", (event) => finish(event, true));
+  }
+  tracker.append(line);
 }
 
 /* Tapping a stage on an open post moves it right away (Undo in the toast). On a new post it's saved with the post. */
@@ -7849,6 +7927,8 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 });
 let viewHistoryReady = false;
 function showView(view, fromHistory) {
+  /* The Deck view is off for now: decks live in Google Slides. */
+  if (view === "deck") view = "calendar";
   const changed = view !== currentView;
   currentView = view;
   if (view === "pipeline" && changed) loadDeckSources();
